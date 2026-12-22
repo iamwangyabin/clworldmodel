@@ -10,8 +10,6 @@ import torch
 from torch import nn
 from torch.nn.utils import parametrize
 
-from ac import build_actor_critic_opt, zh_to_ac_state
-from replay import FifoReplay
 from .dreamer import Dreamer, pixels
 
 
@@ -108,6 +106,8 @@ class PrivateHeads(Dreamer):
                     m.owner == (self.index if self.recovering else -1)))
 
     def begin(self, index):
+        from ac import build_actor_critic_opt
+        from replay import FifoReplay
         super().begin(index)
         if index:
             for module in (*self.heads[-1], self.actors[-1]):
@@ -163,6 +163,7 @@ class PrivateHeads(Dreamer):
         return total
 
     def policy(self, stochastic):
+        from ac import zh_to_ac_state
         classify = self.prototypes.classifier()
         z, h = self.wm.rssm.initial_state(1)
         previous = self.spec.course.dummy_action
@@ -194,6 +195,7 @@ class PrivateHeads(Dreamer):
         options = self.spec.options
         if self.spec.method == "er":
             if self.index + 1 < len(self.spec.course.tasks):
+                from replay import FifoReplay
                 quota = min(self.replay.n_valid, options["slots_per_old_task"])
                 sample = FifoReplay(b.length, quota, self.wm.a_dim, "cpu",
                                     store_task_ids=True, observation_dtype="uint8")

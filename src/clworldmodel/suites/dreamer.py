@@ -5,13 +5,11 @@ from __future__ import annotations
 import torch
 from torch.nn import functional as F
 
-from ac import train_bounded_dream_rehearsal, build_actor_critic_opt, train_ac_from_wm, zh_to_ac_state
-from replay import FifoReplay, LongTermReplay, MultiTypeReplay
-from wm import WorldModel
 from .spec import Experiment
 
 
 def build_replay(spec: Experiment):
+    from replay import FifoReplay, LongTermReplay, MultiTypeReplay
     b = spec.budget
     def buffer(kind, slots):
         return kind(b.length, slots, spec.course.actions, "cpu",
@@ -31,6 +29,8 @@ def pixels(frame, device):
 
 class Dreamer:
     def __init__(self, spec: Experiment):
+        from ac import build_actor_critic_opt
+        from wm import WorldModel
         self.spec = spec
         b = spec.budget
         self.device = torch.device(spec.device)
@@ -45,6 +45,7 @@ class Dreamer:
 
     def policy(self, stochastic: bool):
         """Create a fresh recurrent state. No scenario identifier enters this call."""
+        from ac import zh_to_ac_state
         z, h = self.wm.rssm.initial_state(1)
         previous = self.spec.course.dummy_action
         def act(frame, first):
@@ -79,6 +80,7 @@ class Dreamer:
         return {}
 
     def learn(self, block: int, counts):
+        from ac import train_ac_from_wm, train_bounded_dream_rehearsal
         b = self.spec.budget
         losses = [self.learn_world() for _ in range(b.wm_updates)]
         counts["wm_online_updates"] += len(losses)

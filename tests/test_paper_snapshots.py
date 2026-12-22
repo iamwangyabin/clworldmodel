@@ -8,6 +8,38 @@ import unittest
 
 @unittest.skipUnless(importlib.util.find_spec("wm"), "requires ARROW on the launcher module path")
 class SnapshotTests(unittest.TestCase):
+    def test_physical_replay_storage_including_er_boundary_and_index(self):
+        import numpy as np
+        import torch
+        from clworldmodel.suites.spec import Experiment, METHODS
+        from clworldmodel.suites.runtime import make_agent, replay_usage, sequence
+
+        images = np.zeros((8, 64, 64, 3), dtype=np.uint8)
+        for method in METHODS:
+            with self.subTest(method=method), torch.no_grad():
+                spec = Experiment("coom", method, "smoke", 123, "cpu")
+                agent = make_agent(spec)
+                for i in range(8 if method == "er" else 1):
+                    agent.begin(i)
+                    for _ in range(2):
+                        agent.observe(sequence(images, [i] * 8, [0.] * 8, [False] * 8,
+                                               [False] * 8, spec.course.actions))
+                    usage = replay_usage(agent)
+                    self.assertEqual(usage["slots"], 32)
+                    self.assertEqual(usage["pixel_bytes"], 8 * 32 * 64 * 64 * 3)
+                    self.assertEqual(usage["tensor_bytes"], 32 * (8 * (64 * 64 * 3 + 4 * 15) + 8))
+                    self.assertEqual(usage["task_index_bytes"], usage["valid_slots"] * 8)
+                    self.assertEqual(usage["priority_entries"], {
+                        "dream_rehearsal": 32, "arrow": 16, "awm": 16}.get(method, 0))
+                    if method == "er":
+                        self.assertEqual(agent.replay.n, 32 - i)
+                        self.assertEqual(usage["valid_slots"], 2 + i)
+                        agent.boundary(None, {})
+                        self.assertEqual(replay_usage(agent)["slots"], 32 + int(i < 7))
+                        self.assertEqual([int(m.acts[0, 0].argmax()) for m in agent.history],
+                                         list(range(min(7, i + 1))))
+                del agent
+
     def test_all_final_policies_round_trip(self):
         import numpy as np
         import torch

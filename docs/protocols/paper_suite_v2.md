@@ -162,3 +162,26 @@ matches. This matters because [ViZDoom 1.2.4's tests](https://github.com/Farama-
 identify animated textures as a possible source of same-seed rendering
 differences. A match in this check establishes behavior on the observed
 inputs only.
+
+## Replay storage checks
+
+At the end of online training for each task, verify physical tensor storage
+against the resolved replay budget. The payload includes observations, actions,
+rewards, continuations, first-action flags and int64 task IDs. Log the byte
+counts for both online and post-boundary allocation, each buffer's valid
+slot contribution in aggregate, task lookup tensor bytes, LTDM priority counts
+and a shallow estimate for priority tuples and their values. This estimate
+excludes list containers, Python allocator overhead and working memory and
+can count shared integers more than once. Distinguish replay, optimizer,
+model, mask and Fisher storage. ER creates one historical quota by copying
+data at a boundary. Source and copy coexist during evaluation. At the next
+task the current FIFO shrinks by that quota before any online sampling.
+This temporary storage increase is reported separately. Earlier executions
+before this instrumentation recorded the configured payload only.
+
+The isolated launcher imports the maintained ARROW modules. For fixed-input
+tests exercising those modules, give the test process the same module path.
+
+```bash
+PYTHONPATH=src:scripts:tests:third_party/arrow/Code/ARROW_and_DV3/Atari python -m unittest test_paper_suite test_paper_snapshots test_suite_coinrun
+```

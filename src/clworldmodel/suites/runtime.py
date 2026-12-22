@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 import random
+import sys
 from collections import Counter
 from contextlib import contextmanager
 from pathlib import Path
@@ -98,6 +99,27 @@ def evaluate(agent, task, counts, split="eval", policy=None, *, trace=None, inpu
                 env.close()
     return {"task": spec.course.tasks[task], "episodes": episodes,
             "raw_mean": float(np.mean([e["raw_return"] for e in episodes]))}
+
+
+def replay_usage(agent) -> dict[str, int]:
+    """Measure allocated CPU tensor storage including historical replay and task indices."""
+    active = getattr(agent.replay, "replays", (agent.replay,))
+    bufs = (*active, *getattr(agent, "history", ()))
+    fields = ("obss", "acts", "rews", "conts", "resets", "task_ids")
+    def storage(t):
+        return t.untyped_storage().nbytes()
+    # Count priority entries separately from the SortedList allocator and Python runtime.
+    priorities = [getattr(b, "collection", ()) for b in bufs]
+    return {
+        "slots": sum(b.n for b in bufs),
+        "valid_slots": sum(b.n_valid for b in bufs),
+        "pixel_bytes": sum(storage(b.obss) for b in bufs),
+        "tensor_bytes": sum(storage(getattr(b, key)) for b in bufs for key in fields),
+        "task_index_bytes": sum(storage(v) for b in bufs for v in b.valid_slots_by_task.values()),
+        "priority_entries": sum(map(len, priorities)),
+        "priority_entry_shallow_bytes": sum(sys.getsizeof(entry) + sum(map(sys.getsizeof, entry))
+                                            for index in priorities for entry in index),
+    }
 
 
 def train_stage(agent, task, counts, out):
@@ -273,7 +295,12 @@ def run(spec: Experiment, out: Path, *, check_actions=False):
         train_stage(agent, task, counts, out)
         def validate(index, split, policy):
             return evaluate(agent, index, counts, split, policy)["raw_mean"]
+        allocated = replay_usage(agent)
+        if allocated["tensor_bytes"] != spec.resolved()["replay"]["tensor_bytes_with_task_ids"]:
+            raise RuntimeError("Allocated replay payload differs from the declared online budget")
         boundary = agent.boundary(validate, counts)
+        boundary["replay_online"] = allocated
+        boundary["replay_after_boundary"] = replay_usage(agent)
         results = []
         for i in range(task + 1):
             capture = check_actions and task == len(spec.course.tasks) - 1

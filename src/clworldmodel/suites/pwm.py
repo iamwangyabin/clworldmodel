@@ -12,8 +12,6 @@ import torch
 from torch import nn
 from torch.nn import functional as F
 
-from replay import FifoReplay
-from vae import Encoder
 from .controls import Prototypes
 from .dreamer import pixels
 from .spec import Experiment
@@ -82,6 +80,7 @@ def elite_distribution(actions, scores, elites, n):
 
 class Progressive:
     def __init__(self, spec: Experiment):
+        from vae import Encoder
         self.spec = spec
         self.device = torch.device(spec.device)
         self.options = spec.options
@@ -97,6 +96,7 @@ class Progressive:
         self.replay = None
 
     def begin(self, index):
+        from replay import FifoReplay
         self.index = index
         self.dyn.expand()
         self.heads.requires_grad_(False)
