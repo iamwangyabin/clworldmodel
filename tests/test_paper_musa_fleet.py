@@ -1,0 +1,36 @@
+# SPDX-License-Identifier: Apache-2.0
+"""The source and destination must never own the same pending run."""
+import unittest
+
+from scripts import paper_musa_fleet as m
+from scripts.paper_fleet import plan
+
+
+class TestTransfer(unittest.TestCase):
+    def setUp(self):
+        self.jobs = plan("3080")
+        self.states = {job.name: "pending" for job in self.jobs}
+        self.states[self.jobs[0].name] = "running"
+        self.receipt = dict(host="3080", paused=True, states=self.states)
+
+    def test_first_and_second_wave_are_distinct(self):
+        slots = m.allocate(self.receipt)
+        self.assertEqual(len(slots), 19)
+        self.assertEqual({s["unit"] for s in slots}, set(self.states) - {"s0-atari-dv3"})
+        for wave in (0, 1):
+            batch = [s for s in slots if s["wave"] == wave]
+            self.assertEqual({s["gpu"] for s in batch}, set(range(8)))
+            self.assertEqual(len(batch), 8)
+            self.assertTrue(all(s["lane"] == wave for s in batch))
+        for s in slots:
+            src = next(j for j in self.jobs if j.name == s["unit"])
+            self.assertEqual(s["seed"], src.seed)
+            self.assertEqual(s["source_host"], "3080")
+            self.assertEqual(s["commit"], m.PIN)
+
+    def test_reject_live_queue_and_stale_assignment(self):
+        for receipt in [dict(self.receipt, paused=False), dict(self.receipt, host="3090"),
+                        dict(self.receipt, states={}),
+                        dict(self.receipt, states={**self.states, "s2-atari-arrow": "running"})]:
+            with self.assertRaises(ValueError):
+                m.allocate(receipt)

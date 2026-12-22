@@ -283,3 +283,23 @@ Oracle routing 只是相同模型的诊断读出，名称写成
 - R2-Dreamer、Dream Rehearsal 或更多外部基线，除非在看到结果前正式修订本计划。
 
 这些材料继续保留为 provenance，不参与当前 57 个训练单元的完成百分比。
+
+## 2026-12-22 S4000 pilot handoff
+
+Keep S0 Atari DV3 on the original 3080. An exclusive PAUSE on its pending
+queue and the captured source status transfer the other 19 Atari cells to
+the eight-card host. Do not release that hold without reconciling the target
+directories. Keep the original matrix of 120 unit IDs, budgets and seeds.
+The earlier requirement to keep all seeds on one host is superseded for
+these cells. Stratify execution data by device and disclose the MUSA backend.
+
+The S4000 training checkout tracks `codex/paper-musa-s4000` at
+`f903c599d0ad27cb50ef6ecdd758f25714c571a7`. A separate control checkout
+generates placements with `python -B -m scripts.paper_musa_fleet --root "$RUN"`
+from `source-paused.json`. Use the absolute campaign root and put the control
+checkout and its src directory on PYTHONPATH. Pass `--unit` to run a single
+assigned unit in its locked slot. The first eight jobs cover the four methods
+twice. Add the second slot only after checking device utilization, host
+resources and pilot progress. The last three jobs use freed first slots.
+Each unit runs its own smoke before the pilot. Each launch fetches the training
+branch. Keep failed attempts separate and preserve all original source jobs.
