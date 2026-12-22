@@ -13,6 +13,8 @@ run="$base/jobs/$unit"
 bundle="$base/$bundle"
 export PYTHONNOUSERSITE=1 GIT_TERMINAL_PROMPT=0 CUDA_VISIBLE_DEVICES=0
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=2 PYTHONUNBUFFERED=1
+# Keep a Python traceback on fatal native signals in the existing per-profile log.
+export PYTHONFAULTHANDLER=1
 exec 9>"$base/gpu.lock"
 flock -n 9 || exit 75
 [[ ! -e "$base/PAUSE" && ! -e "$run" && -x "$python" && -r "$bundle" ]]
