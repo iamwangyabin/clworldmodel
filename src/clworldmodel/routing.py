@@ -132,19 +132,24 @@ class TwoFrameReconstructionRouter:
         self.score_sums[rows] += scores.double()
         self.counts[rows] += 1
         means = self.score_sums[rows] / self.counts[rows, None]
+        # muDNN RunIndices does not accept doubles. Keep all score bits and
+        # torch's first-index tie rule for the small [probes, routes] tensor.
+        if means.device.type == "musa":
+            means = means.cpu()
         ids = torch.tensor(self.eligible_route_ids, device=reset.device)
-        self.routes[rows] = ids[means.argmin(-1)]
-        sorted_means = means.sort(-1).values
-        margins = (sorted_means[:, 1] - sorted_means[:, 0]
-                   if len(ids) > 1 else torch.zeros_like(sorted_means[:, 0]))
+        self.routes[rows] = ids[means.argmin(-1).to(ids.device)]
         for i, worker in enumerate(rows.tolist()):
+            # The diagnostic already needs CPU doubles. muDNN cannot sort FP64.
+            cumulative = means[i].tolist()
+            ordered = sorted(cumulative)
             self.events.append({
                 "worker_index": worker, "episode_index": int(self.episodes[worker]),
                 "observation_count": int(self.counts[worker]),
                 "selected_route_id": int(self.routes[worker]),
                 "eligible_route_ids": list(self.eligible_route_ids),
                 "reconstruction_mse": scores[i].tolist(),
-                "cumulative_mean_mse": means[i].tolist(), "margin": float(margins[i]),
+                "cumulative_mean_mse": cumulative,
+                "margin": ordered[1] - ordered[0] if len(ordered) > 1 else 0.,
             })
         return self.routes.clone()
 

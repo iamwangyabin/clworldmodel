@@ -23,3 +23,22 @@ class MusaTests(unittest.TestCase):
         with patch("torch.random.fork_rng") as fork:
             with frozen(agent):
                 fork.assert_called_once_with(devices=[0], device_type="musa")
+
+    def test_margin_keeps_double_precision_without_device_sort(self):
+        import torch
+        from clworldmodel.routing import TwoFrameReconstructionRouter
+
+        devices = ["cpu"]
+        if hasattr(torch, "musa") and torch.musa.is_available():
+            devices.append("musa")
+        for device in devices:
+            router = TwoFrameReconstructionRouter((1, 2, 3))
+            x = torch.zeros(1, 1, 1, 1, device=device)
+            with patch.object(torch.Tensor, "sort", side_effect=AssertionError("No FP64 sort kernel")):
+                for reset, values in [(True, (1., 1., 2.)), (False, (2.**-14, 0., 2.))]:
+                    ids = router.route(x, torch.tensor([reset], device=device),
+                                       lambda k, obs, rows, first: obs + values[k - 1])
+            self.assertEqual(ids.device, x.device)
+            self.assertEqual(ids.item(), 2)
+            self.assertEqual(router.events[0]["selected_route_id"], 1)
+            self.assertEqual(router.events[1]["margin"], 2.**-29)

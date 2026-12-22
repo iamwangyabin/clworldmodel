@@ -207,3 +207,12 @@ reported by unit. Do not assume matching stochastic traces across platforms.
 Check target-device smoke training and evaluation before assigning a pilot.
 When testing concurrent runs, assign distinct process directories and seeds
 or cells, and compare end-to-end throughput including environment interaction.
+
+With muDNN 3.4 on S4000 the initial three AWM smoke attempts at
+`e45baa38860cad8b03624a98546cba35081dbc5d` failed on FP64 sort.
+A fixed input also reproduced unsupported double-precision argmin for three
+routes. Transfer only the cumulative means for the at-most-two probes to CPU
+on MUSA. Keep torch FP64 argmin with the first eligible index winning ties.
+Compute diagnostic margins from the already logged double precision values.
+Score accumulation, actor selection semantics and the training budget are
+unchanged. Check ties and a second-frame gap of 2^-29 on both backends.
