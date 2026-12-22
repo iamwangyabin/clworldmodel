@@ -3,12 +3,12 @@
 import unittest
 
 from scripts import paper_musa_fleet as m
-from scripts.paper_fleet import plan
+from scripts.paper_fleet import initial_plan
 
 
 class TestTransfer(unittest.TestCase):
     def setUp(self):
-        self.jobs = plan("3080")
+        self.jobs = initial_plan("3080")
         self.states = {job.name: "pending" for job in self.jobs}
         self.states[self.jobs[0].name] = "running"
         self.receipt = dict(host="3080", paused=True, states=self.states)

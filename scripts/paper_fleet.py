@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""One independent, finite queue per GPU for the 2026-12-22 PaperSuite pilots."""
+"""NVIDIA queues for the three-seed PaperSuite extension. See the paper plan §2.4."""
 from __future__ import annotations
 
 import argparse
@@ -19,15 +19,25 @@ from clworldmodel.suites.spec import Experiment
 PIN = "0a98a80f950b95d09a24ef90b364b526cd089dc5"
 BRANCH = "codex/coom-three-benchmarks"
 ORIGIN = "https://github.com/iamwangyabin/clworldmodel.git"
-SEEDS = (123456789, 1337, 31337, 42, 987654321)
-# Keep each method/course on the same device for the five paired seeds.
-LANES = {
+SEEDS = (123456789, 1337, 31337)
+INITIAL_SEEDS = SEEDS + (42, 987654321)
+# Retain the original assignment only to verify source receipts.
+INITIAL_LANES = {
     "4090-1": ("coinrun-awm", "coinrun-dream_rehearsal", "atari-ewc", "coinrun-er", "atari-pwm"),
     "4090-2": ("atari-packnet", "atari-awm", "coinrun-packnet", "coinrun-ewc", "coinrun-pwm"),
     "3090": ("coom-arrow", "coom-awm", "coom-packnet", "coom-dream_rehearsal",
              "coom-er", "coom-ewc", "coom-dv3", "coinrun-dv3", "coinrun-arrow", "coom-pwm"),
     "3080": ("atari-dv3", "atari-arrow", "atari-er", "atari-dream_rehearsal"),
 }
+# Keep the two ongoing S0 pilots, then run all long planning jobs on the 4090s.
+LANES = {
+    "4090-1": ("coinrun-dream_rehearsal", "atari-pwm"),
+    "4090-2": ("atari-packnet", "coinrun-pwm"),
+    "3090": ("coom-arrow", "coom-awm", "coom-packnet", "coom-dream_rehearsal",
+             "coom-er", "coom-ewc", "coom-dv3", "coom-pwm"),
+    "3080": ("atari-ewc",),
+}
+SINGLE_SLOT = {"coinrun-dream_rehearsal", "atari-packnet"}
 BAD = {"failed", "interrupted", "invalid"}
 
 
@@ -47,9 +57,15 @@ class Job:
         return dict(asdict(self), unit=self.name, profile="pilot", commit=PIN)
 
 
+def initial_plan(host: str) -> list[Job]:
+    """Read-only reconstruction of the original five-seed campaign."""
+    return [Job(host, i, *pair.split("-"), seed) for i, seed in enumerate(INITIAL_SEEDS)
+            for pair in INITIAL_LANES[host]]
+
+
 def plan(host: str) -> list[Job]:
     return [Job(host, i, *pair.split("-"), seed) for i, seed in enumerate(SEEDS)
-            for pair in LANES[host]]
+            for pair in LANES[host] if i == 0 or pair not in SINGLE_SLOT]
 
 
 def valid(job: Job, manifest: dict, summary: dict) -> bool:

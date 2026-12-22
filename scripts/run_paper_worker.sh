@@ -7,7 +7,7 @@ cd "$(dirname "$0")"
 base=$PWD
 suite=$1 method=$2 slot=$3 seed=$4 python=$5 bundle=$6
 [[ $suite =~ ^(coom|atari|coinrun)$ && $method =~ ^(dv3|arrow|er|ewc|packnet|dream_rehearsal|awm|pwm)$ ]]
-[[ $slot =~ ^s[0-4]$ && $seed =~ ^[0-9]+$ && $bundle =~ ^[a-zA-Z0-9_-]+\.bundle$ ]]
+[[ $slot =~ ^s[0-2]$ && $seed =~ ^[0-9]+$ && $bundle =~ ^[a-zA-Z0-9_-]+\.bundle$ ]]
 unit="$slot-$suite-$method"
 run="$base/jobs/$unit"
 bundle="$base/$bundle"
@@ -18,6 +18,14 @@ export PYTHONFAULTHANDLER=1
 exec 9>"$base/gpu.lock"
 flock -n 9 || exit 75
 [[ ! -e "$base/PAUSE" && ! -e "$run" && -x "$python" && -r "$bundle" ]]
+# A delayed relay or an old dispatcher cannot launch a transferred unit.
+/usr/bin/python3 -B - "$base/plan.json" "$unit" "$seed" <<'PYPLAN'
+import json, sys
+with open(sys.argv[1]) as stream:
+    assignments = json.load(stream)
+if sum(j["unit"] == sys.argv[2] and j["seed"] == int(sys.argv[3]) for j in assignments) != 1:
+    raise SystemExit("Unit outside this host's active plan")
+PYPLAN
 cd "$base/workspace"
 [[ $(git rev-parse HEAD) == 0a98a80f950b95d09a24ef90b364b526cd089dc5 ]]
 [[ $(git remote get-url origin) == https://github.com/iamwangyabin/clworldmodel.git ]]

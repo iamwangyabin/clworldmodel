@@ -146,7 +146,42 @@ CoinRun 累积变体和 [COOM CO8](../protocols/coom_co8_rgb64_v1.md) 八个目�
 自动路由、选模回合、额外更新、规划开销与历史存储量。
 所有 smoke 使用缩短的任务时长和缩小的网络，未参与正式统计。
 
-#### 四机部署与 TODO（2026-12-22）
+#### 当前部署计划（2026-12-23，取代下方的五种子派发计划）
+
+用户指定复用已有实验，新工作只覆盖 S0、S1、S2（123456789、1337、31337）。
+保留历史原始种子和完整记录，不按分数截取种子或补造配对。Atari、CoinRun
+的 DV3/FIFO、ARROW-50 和 AWM-AutoRoute 均不再训练。CoinRun AWM 的失败尝试留档，不重试。
+原论文 57 项统计单独保留。
+
+| 课程 | 目标 | 复用 | 本轮 pilot 数 |
+|---|---|---|---:|
+| Atari | ER、EWC、PackNet、有界 Dream Rehearsal、PWM 各三种子 | [有界 Dream Rehearsal S0](records/dream-rehearsal-arrowmatched-bounded-s0-20260910/record.json) | 14 |
+| CoinRun | 同上，各三种子 | 无 | 15 |
+| COOM | 全部八个方法，各三种子 | 本轮已完成的 S0 ARROW-50 计入 24 项 | 24 |
+
+18 组共 54 个目标位置，其中 1 个来自历史记录。调度器管理 53 项，含已完成的单元。
+历史 Dream Rehearsal S0 取相同六项任务、种子及 540 个 epoch 的边界记录。
+其动作选择为随机且评估环境种子随评估推进。新版使用固定的独立评估种子和确定性动作。
+重评前分列 S0 和 S1–S2。未经核验不得把历史结果标为新版统一配对结果。
+全部新项沿用各自 PaperSuite-v3 的 pilot 预算、任务顺序和评估安排。报告按设备注明 CUDA 或 MUSA。
+
+| 设备 | 分工 | 单元数 |
+|---|---|---:|
+| 4090-1 | CoinRun Dream Rehearsal S0，Atari PWM S0–S2 | 4 |
+| 4090-2 | Atari PackNet S0，CoinRun PWM S0–S2 | 4 |
+| 3090 | COOM 八个方法各三个种子 | 24 |
+| 3080 | Atari EWC S0–S2 | 3 |
+| S4000 八卡 | Atari ER S0–S2、Dream Rehearsal 与 PackNet S1–S2，CoinRun ER、EWC、PackNet S0–S2 和 Dream Rehearsal S1–S2 | 18 |
+
+CUDA 清单由 `scripts/paper_fleet.py plan` 生成。S4000 在控制目录使用
+`python -B -m scripts.paper_musa_fleet --root "$RUN"` 读取 `reassignment.json`
+中的暂停回执，保留五个进行中的任务，接收十三个待跑任务。每卡至多两个进程。
+最后两个 CoinRun PackNet 在对应前序任务成功后用 `--wait-for-prior` 启动。
+调度切换时，按用户授权撤下 12 个不再需要的在跑项，保留原始日志并与失败及已完成记录分开。
+撤下的 Atari 为 DV3 S0–S4、ARROW-50 S0–S3、Dream Rehearsal S0 与 S3、ER S3。
+原三项等待中的 S4 不再派发。旧清单仅作历史追溯。
+
+#### 原四机部署记录（2026-12-22，已被替代）
 
 **8 个方法 × 3 个 benchmark × 5 个种子，共 24 组、120 个完整课程单元。**
 这次使用 [PaperSuite-v3](../protocols/paper_suite_v2.md) 已登记的 `pilot` 预算。
@@ -284,7 +319,7 @@ Oracle routing 只是相同模型的诊断读出，名称写成
 
 这些材料继续保留为 provenance，不参与当前 57 个训练单元的完成百分比。
 
-## 2026-12-22 S4000 pilot handoff
+## 2026-12-22 S4000 pilot handoff (superseded by §2.4)
 
 Keep S0 Atari DV3 on the original 3080. An exclusive PAUSE on its pending
 queue and the captured source status transfer the other 19 Atari cells to

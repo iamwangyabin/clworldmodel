@@ -12,26 +12,26 @@ from scripts import paper_fleet as fleet
 
 
 class TestFleet(unittest.TestCase):
-    def test_plan_is_a_partition(self):
-        jobs = [job for host in fleet.LANES for job in fleet.plan(host)]
+    def test_initial_plan_is_a_partition(self):
+        jobs = [job for host in fleet.LANES for job in fleet.initial_plan(host)]
         self.assertEqual(len(jobs), 120)
         self.assertEqual({(j.suite, j.method, j.seed) for j in jobs},
                          set(itertools.product(COURSES, METHODS, [123456789, 1337, 31337, 42, 987654321])))
         self.assertEqual(len({j.name for j in jobs}), 120)
         for host in fleet.LANES:
-            lane = fleet.plan(host)
+            lane = fleet.initial_plan(host)
             self.assertEqual([j.slot for j in lane], sorted(j.slot for j in lane))
             for j in lane:
                 self.assertTrue(host == "3090" or j.suite != "coom")
                 self.assertTrue(host != "3080" or j.suite == "atari")
                 self.assertEqual(Experiment(j.suite, j.method, "pilot", j.seed).resolved()["classification"], "pilot")
-        self.assertEqual([fleet.plan(h)[0].name for h in fleet.LANES],
+        self.assertEqual([fleet.initial_plan(h)[0].name for h in fleet.LANES],
                          ["s0-coinrun-awm", "s0-atari-packnet", "s0-coom-arrow", "s0-atari-dv3"])
 
     def test_restart_and_failure(self):
         with tempfile.TemporaryDirectory() as path:
             root = Path(path)
-            lane = fleet.plan("3080")
+            lane = fleet.plan("3090")
             first = lane[0]
             self.assertEqual(fleet.inspect(root, first), "pending")
             folder = root / "jobs" / first.name
@@ -47,7 +47,7 @@ class TestFleet(unittest.TestCase):
             self.assertIsNone(fleet.choose(lane, statuses))
             statuses = {j.name: "done" for j in lane}
             statuses[first.name] = "failed"
-            statuses[lane[4].name] = "pending"
+            statuses[lane[8].name] = "pending"
             self.assertIsNone(fleet.choose(lane, statuses))
 
     def test_budget_and_identity(self):
@@ -86,6 +86,6 @@ class TestFleet(unittest.TestCase):
             args = b"bash\x00./worker.sh\x00coom\x00arrow\x00s0\x00123456789\x00"
             with patch.object(Path, "read_bytes", return_value=args):
                 report = fleet.snapshot(root, fleet.plan("3090"))
-            self.assertEqual(report["counts"], {"running": 1, "pending": 49})
+            self.assertEqual(report["counts"], {"running": 1, "pending": 23})
             self.assertIsNone(report["next"])
             self.assertEqual(report["active"][job.name]["phase"], "pilot")

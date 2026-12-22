@@ -12,14 +12,14 @@ import subprocess
 import time
 
 from clworldmodel.suites.spec import Experiment
-from scripts.paper_fleet import ORIGIN, plan
+from scripts.paper_fleet import LANES, ORIGIN, initial_plan, plan
 
 PIN = "f903c599d0ad27cb50ef6ecdd758f25714c571a7"
 BRANCH = "codex/paper-musa-s4000"
 
 
 def allocate(receipt: dict) -> list[dict]:
-    jobs = plan("3080")
+    jobs = initial_plan("3080")
     expected = {job.name: "pending" for job in jobs}
     expected["s0-atari-dv3"] = "running"
     if (receipt.get("host") != "3080" or receipt.get("paused") is not True
@@ -30,6 +30,34 @@ def allocate(receipt: dict) -> list[dict]:
     return [dict(job.record(), host="s4000", source_host=job.host, commit=PIN,
                  gpu=index % 8, lane=(index // 8) % 2, wave=index // 8)
             for index, job in enumerate(jobs[1:])]
+
+
+def revised_jobs(receipts: dict) -> list[dict]:
+    """Keep the five ongoing S0–2 jobs in place and verify all new transfers."""
+    retained = [j for j in allocate(receipts["3080"])
+                if j["slot"] < 3 and j["method"] in ("er", "dream_rehearsal")
+                and j["unit"] != "s0-atari-dream_rehearsal"]
+    # (GPU, wave). Waves 0 and 1 run concurrently. Wave 2 follows lane 0.
+    slots = {
+        "s0-coinrun-er": (0, 0), "s1-atari-packnet": (0, 1),
+        "s0-coinrun-ewc": (2, 0),
+        "s1-coinrun-er": (3, 0), "s1-coinrun-dream_rehearsal": (3, 1),
+        "s2-coinrun-er": (4, 0), "s2-coinrun-dream_rehearsal": (4, 1),
+        "s1-coinrun-ewc": (5, 1), "s2-coinrun-ewc": (6, 1),
+        "s2-atari-packnet": (7, 0), "s0-coinrun-packnet": (7, 1),
+        "s1-coinrun-packnet": (0, 2), "s2-coinrun-packnet": (1, 2),
+    }
+    owned = {job.name for host in LANES for job in plan(host)}
+    source = {job.name: job for h in ("4090-1", "4090-2") for job in initial_plan(h)}
+    for unit, (gpu, wave) in slots.items():
+        job = source[unit]
+        receipt = receipts[job.host]
+        if (receipt.get("host") != job.host or receipt.get("paused") is not True
+                or receipt.get("states", {}).get(unit) != "pending" or unit in owned):
+            raise ValueError(f"Transfer requires paused, pending and unassigned source for {unit}")
+        retained.append(dict(job.record(), host="s4000", source_host=job.host, commit=PIN,
+                             gpu=gpu, lane=wave % 2, wave=wave))
+    return retained
 
 
 def check_result(job: dict, folder: Path, profile: str) -> None:
@@ -118,7 +146,7 @@ def worker(root: Path, job: dict, bundle: Path | None = None) -> None:
 def wait_for_prior(root: Path, jobs: list[dict], job: dict) -> None:
     """Wait on the predecessor's actual process lock and validate its exit ledger."""
     if job["wave"] != 2:
-        raise ValueError("Only the final three cells reuse an occupied slot")
+        raise ValueError("Only follow-up cells reuse an occupied slot")
     gpu, lane = job["gpu"], job["lane"]
     prior = next(j for j in jobs if (j["gpu"], j["lane"], j["wave"]) == (gpu, lane, 0))
     folder = root / "jobs" / prior["unit"]
@@ -144,13 +172,15 @@ def main() -> None:
         parser.error("Pass an absolute campaign root")
     root = args.root.resolve(strict=True)
     os.umask(0o077)
-    jobs = allocate(json.loads((root / "source-paused.json").read_text()))
+    jobs = revised_jobs(json.loads((root / "reassignment.json").read_text()))
     if not args.unit:
         print(json.dumps(jobs, indent=2))
         return
     job = next((j for j in jobs if j["unit"] == args.unit), None)
     if not job:
         parser.error("Unit is outside this handoff")
+    if args.wait_for_prior != (job["wave"] == 2):
+        parser.error("Only wave 2 requires --wait-for-prior")
     if args.wait_for_prior:
         if args.upstream_bundle:
             parser.error("Do not queue an expiring relay bundle")
