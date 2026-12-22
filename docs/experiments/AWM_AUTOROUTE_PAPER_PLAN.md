@@ -175,11 +175,21 @@ CoinRun 累积变体和 [COOM CO8](../protocols/coom_co8_rgb64_v1.md) 八个目�
 
 CUDA 清单由 `scripts/paper_fleet.py plan` 生成。S4000 在控制目录使用
 `python -B -m scripts.paper_musa_fleet --root "$RUN"` 读取 `reassignment.json`
-中的暂停回执，保留五个进行中的任务，接收十三个待跑任务。每卡至多两个进程。
+中的暂停回执，保留五个原有卡位，接收十三个待跑任务。每卡至多两个进程。
 最后两个 CoinRun PackNet 在对应前序任务成功后用 `--wait-for-prior` 启动。
 调度切换时，按用户授权撤下 12 个不再需要的在跑项，保留原始日志并与失败及已完成记录分开。
 撤下的 Atari 为 DV3 S0–S4、ARROW-50 S0–S3、Dream Rehearsal S0 与 S3、ER S3。
 原三项等待中的 S4 不再派发。旧清单仅作历史追溯。
+
+#### BF16 混合精度修订（2026-12-23）
+
+按授权将 20 个未完成的 FP32 pilot 归档并用相同种子从头运行，另外 32 个待跑项
+使用同一 [BF16 协议](../protocols/paper_suite_bf16.md)。
+调度清单内已完成的 COOM ARROW-50 S0 保留 FP32，禁止重复派发。
+历史结果保留原精度、原协议和种子。中止日志与新训练分开，新旧进度不相加。
+训练版本固定为 `f16c7184d4617d4ad2b7fe36a01ac3ddd063f5c7`。
+每个新单元先通过本机 smoke，再执行 pilot。每次均检查世界模型、策略及价值网络
+的 BF16 输出，记录 FP32 权重和设备。统计时按版本、后端和精度区分。
 
 #### 原四机部署记录（2026-12-22，已被替代）
 

@@ -12,10 +12,7 @@ import subprocess
 import time
 
 from clworldmodel.suites.spec import Experiment
-from scripts.paper_fleet import LANES, ORIGIN, initial_plan, plan
-
-PIN = "f903c599d0ad27cb50ef6ecdd758f25714c571a7"
-BRANCH = "codex/paper-musa-s4000"
+from scripts.paper_fleet import BRANCH, LANES, ORIGIN, PIN, initial_plan, plan, precision_valid
 
 
 def allocate(receipt: dict) -> list[dict]:
@@ -33,7 +30,7 @@ def allocate(receipt: dict) -> list[dict]:
 
 
 def revised_jobs(receipts: dict) -> list[dict]:
-    """Keep the five ongoing S0–2 jobs in place and verify all new transfers."""
+    """Keep the five original S0–2 placements and verify all new transfers."""
     retained = [j for j in allocate(receipts["3080"])
                 if j["slot"] < 3 and j["method"] in ("er", "dream_rehearsal")
                 and j["unit"] != "s0-atari-dream_rehearsal"]
@@ -61,7 +58,7 @@ def revised_jobs(receipts: dict) -> list[dict]:
 
 
 def check_result(job: dict, folder: Path, profile: str) -> None:
-    spec = Experiment(job["suite"], job["method"], profile, job["seed"], "musa")
+    spec = Experiment(job["suite"], job["method"], profile, job["seed"], "musa", compute_dtype="bfloat16")
     cfg = json.loads(json.dumps(spec.resolved()))
     manifest = json.loads((folder / "manifest.json").read_text())
     summary = json.loads((folder / "summary.json").read_text())
@@ -70,7 +67,7 @@ def check_result(job: dict, folder: Path, profile: str) -> None:
                   wm_online_updates=cfg["wm_online_budget"], actor_updates=cfg["actor_budget"],
                   critic_updates=cfg["critic_budget"], eval_episodes=n * (n + 1) // 2 * spec.budget.eval_episodes)
     if (manifest["git"] != dict(commit=PIN, dirty=False, upstream="origin/" + BRANCH, ahead=0, behind=0)
-            or manifest["config"] != cfg or manifest["visible_devices"] != str(job["gpu"])
+            or not precision_valid(folder, "musa") or manifest["config"] != cfg or manifest["visible_devices"] != str(job["gpu"])
             or manifest["gpu_count"] != 1 or summary["peak_musa_bytes"] <= 0
             or summary["complete"] is not True or summary["classification"] != cfg["classification"]
             or any(summary["counts"].get(k) != v for k, v in counts.items())):
@@ -125,7 +122,7 @@ def worker(root: Path, job: dict, bundle: Path | None = None) -> None:
                 (run / "phase").write_text(profile)
                 (run / (profile + ".started")).write_text(datetime.now(timezone.utc).isoformat())
                 cmd = [str(py), "-B", "scripts/run_paper_suite.py", "--device", "musa",
-                       "--suite", job["suite"], "--method", job["method"], "--profile", profile,
+                       "--compute-dtype", "bfloat16", "--suite", job["suite"], "--method", job["method"], "--profile", profile,
                        "--seed", str(job["seed"]), "--output", str(run / profile)]
                 if bundle:
                     cmd.extend(["--upstream-bundle", relay_source(bundle)])
@@ -134,7 +131,8 @@ def worker(root: Path, job: dict, bundle: Path | None = None) -> None:
                 check_result(job, run / profile, profile)
             with (run / "SHA256SUMS").open("x") as out:
                 subprocess.run(["sha256sum", "pilot/manifest.json", "pilot/updates.jsonl",
-                                "pilot/boundaries.json", "pilot/summary.json", "pilot/inference.pt"],
+                                "pilot/boundaries.json", "pilot/summary.json", "pilot/inference.pt",
+                                "pilot/precision.json"],
                                cwd=run, check=True, stdout=out)
             rc = 0
         finally:

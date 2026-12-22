@@ -16,8 +16,10 @@ import time
 
 from clworldmodel.suites.spec import Experiment
 
-PIN = "0a98a80f950b95d09a24ef90b364b526cd089dc5"
-BRANCH = "codex/coom-three-benchmarks"
+LEGACY_PIN = "0a98a80f950b95d09a24ef90b364b526cd089dc5"
+LEGACY_BRANCH = "codex/coom-three-benchmarks"
+PIN = "f16c7184d4617d4ad2b7fe36a01ac3ddd063f5c7"
+BRANCH = "codex/paper-suite-bf16"
 ORIGIN = "https://github.com/iamwangyabin/clworldmodel.git"
 SEEDS = (123456789, 1337, 31337)
 INITIAL_SEEDS = SEEDS + (42, 987654321)
@@ -29,7 +31,7 @@ INITIAL_LANES = {
              "coom-er", "coom-ewc", "coom-dv3", "coinrun-dv3", "coinrun-arrow", "coom-pwm"),
     "3080": ("atari-dv3", "atari-arrow", "atari-er", "atari-dream_rehearsal"),
 }
-# Keep the two ongoing S0 pilots, then run all long planning jobs on the 4090s.
+# Keep both S0 assignments and run the long planning jobs on the 4090s.
 LANES = {
     "4090-1": ("coinrun-dream_rehearsal", "atari-pwm"),
     "4090-2": ("atari-packnet", "coinrun-pwm"),
@@ -53,8 +55,14 @@ class Job:
     def name(self) -> str:
         return f"s{self.slot}-{self.suite}-{self.method}"
 
+    @property
+    def reused(self) -> bool:
+        return self.name == "s0-coom-arrow"
+
     def record(self) -> dict:
-        return dict(asdict(self), unit=self.name, profile="pilot", commit=PIN)
+        return dict(asdict(self), unit=self.name, profile="pilot",
+                    commit=LEGACY_PIN if self.reused else PIN,
+                    compute_dtype="float32" if self.reused else "bfloat16")
 
 
 def initial_plan(host: str) -> list[Job]:
@@ -69,16 +77,25 @@ def plan(host: str) -> list[Job]:
 
 
 def valid(job: Job, manifest: dict, summary: dict) -> bool:
-    spec = Experiment(job.suite, job.method, "pilot", job.seed)
+    record = job.record()
+    branch = LEGACY_BRANCH if job.reused else BRANCH
+    spec = Experiment(job.suite, job.method, "pilot", job.seed, compute_dtype=record["compute_dtype"])
     cfg = json.loads(json.dumps(spec.resolved()))
     n = len(spec.course.tasks)
     expected = {"agent_decisions": cfg["decision_budget"], "collected_transitions": cfg["decision_budget"],
                 "wm_online_updates": cfg["wm_online_budget"], "actor_updates": cfg["actor_budget"],
                 "critic_updates": cfg["critic_budget"], "eval_episodes": n * (n + 1) // 2 * spec.budget.eval_episodes}
-    return (manifest["git"] == dict(commit=PIN, dirty=False, upstream="origin/" + BRANCH, ahead=0, behind=0)
+    return (manifest["git"] == dict(commit=record["commit"], dirty=False, upstream="origin/" + branch, ahead=0, behind=0)
             and manifest["config"] == cfg and summary["complete"] is True
             and summary["classification"] == "pilot"
             and all(summary["counts"].get(k) == v for k, v in expected.items()))
+
+
+def precision_valid(folder: Path, device: str) -> bool:
+    proof = json.loads((folder / "precision.json").read_text())
+    return set(proof) == {"world", "actor", "critic"} and all(
+        v["output"] == "torch.bfloat16" and v["weight"] == "torch.float32"
+        and v["device"].split(":")[0] == device for v in proof.values())
 
 
 def inspect(root: Path, job: Job) -> str:
@@ -101,6 +118,8 @@ def inspect(root: Path, job: Job) -> str:
         if (path / "failure.json").exists() or not all((folder / f).stat().st_size for f in
                 ("SHA256SUMS", "pilot/updates.jsonl", "pilot/boundaries.json", "pilot/inference.pt")):
             return "invalid"
+        if not job.reused and not precision_valid(path, "cuda"):
+            return "invalid"
         if valid(job, json.loads((path / "manifest.json").read_text()), json.loads((path / "summary.json").read_text())):
             return "done"
     except (FileNotFoundError, KeyError, TypeError, ValueError, AttributeError):
@@ -112,7 +131,8 @@ def choose(jobs: list[Job], states: dict) -> Job | None:
     if "running" in states.values():
         return None
     blocked = {(j.suite, j.method) for j in jobs if states[j.name] in BAD}
-    return next((j for j in jobs if states[j.name] == "pending" and (j.suite, j.method) not in blocked), None)
+    return next((j for j in jobs if not j.reused and states[j.name] == "pending"
+                 and (j.suite, j.method) not in blocked), None)
 
 
 def refresh(root: Path, direct: bool) -> str:

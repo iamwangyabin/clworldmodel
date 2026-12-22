@@ -15,7 +15,7 @@ class RelayTests(unittest.TestCase):
             from paper_fleet import snapshot
             jobs = relay.plan("3090")
             report = snapshot(Path(folder), jobs)
-            self.assertEqual(relay.eligible("3090", report), jobs[0])
+            self.assertEqual(relay.eligible("3090", report), jobs[1])
             with self.assertRaises(ValueError):
                 relay.eligible("3080", report)
             with self.assertRaises(ValueError):
@@ -41,5 +41,5 @@ class RelayTests(unittest.TestCase):
             refresh.assert_called_once_with(root, False)
             self.assertEqual(ssh.call_args.kwargs["input"], b"relay payload")
             cmd = ssh.call_args.args[0][-1]
-            self.assertIn('worker.sh coom arrow s0 123456789 "$COOM_PYTHON"', cmd)
+            self.assertIn('worker.sh coom awm s0 123456789 "$COOM_PYTHON"', cmd)
             self.assertLess(cmd.index("bundle verify"), cmd.index("worker.sh"))

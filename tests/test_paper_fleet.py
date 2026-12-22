@@ -53,7 +53,7 @@ class TestFleet(unittest.TestCase):
     def test_budget_and_identity(self):
         job = fleet.plan("3090")[0]
         cfg = json.loads(json.dumps(Experiment(job.suite, job.method, "pilot", job.seed).resolved()))
-        manifest = {"git": {"commit": fleet.PIN, "dirty": False, "upstream": "origin/" + fleet.BRANCH,
+        manifest = {"git": {"commit": fleet.LEGACY_PIN, "dirty": False, "upstream": "origin/" + fleet.LEGACY_BRANCH,
                              "ahead": 0, "behind": 0}, "config": cfg}
         counts = dict(agent_decisions=1600000, collected_transitions=1600000, wm_online_updates=97600,
                       actor_updates=78200, critic_updates=78200, eval_episodes=576)
@@ -64,6 +64,21 @@ class TestFleet(unittest.TestCase):
         counts["eval_episodes"] += 1
         cfg["seed"] = 42
         self.assertFalse(fleet.valid(job, manifest, summary))
+
+    def test_missing_history_is_never_dispatched_and_fp32_is_rejected_for_new_jobs(self):
+        lane = fleet.plan("3090")
+        job = fleet.choose(lane, {j.name: "pending" for j in lane})
+        self.assertEqual(job.name, "s0-coom-awm")
+        cfg = Experiment(job.suite, job.method, "pilot", job.seed)
+        meta = dict(git=dict(commit=fleet.PIN, dirty=False, upstream="origin/" + fleet.BRANCH,
+                             ahead=0, behind=0), config=json.loads(json.dumps(cfg.resolved())))
+        counts = dict(agent_decisions=1600000, collected_transitions=1600000, wm_online_updates=97600,
+                      actor_updates=78200, critic_updates=78200, eval_episodes=576)
+        summary = dict(complete=True, classification="pilot", counts=counts)
+        self.assertFalse(fleet.valid(job, meta, summary))
+        bf16 = Experiment(job.suite, job.method, "pilot", job.seed, compute_dtype="bfloat16")
+        meta["config"] = json.loads(json.dumps(bf16.resolved()))
+        self.assertTrue(fleet.valid(job, meta, summary))
 
     def test_moved_ref_cannot_start_or_create_a_bundle(self):
         responses = [fleet.ORIGIN, fleet.BRANCH, "", "", "origin/" + fleet.BRANCH,

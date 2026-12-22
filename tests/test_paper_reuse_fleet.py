@@ -30,6 +30,12 @@ class TestReuse(unittest.TestCase):
         expected.remove(("atari", "dream_rehearsal", 123456789))
         self.assertEqual({(j["suite"], j["method"], j["seed"]) for j in entries}, expected)
         self.assertEqual(len(entries), len(expected))
+        old = [j for j in entries if j["compute_dtype"] == "float32"]
+        self.assertEqual([j["unit"] for j in old], ["s0-coom-arrow"])
+        self.assertEqual(old[0]["commit"], fleet.LEGACY_PIN)
+        new = [j for j in entries if j["compute_dtype"] == "bfloat16"]
+        self.assertEqual(len(new), 52)
+        self.assertEqual({j["commit"] for j in new}, {fleet.PIN})
         live = {j["unit"]: j for j in musa.allocate(self.sources["3080"])
                 if j["slot"] < 3 and j["method"] in ("er", "dream_rehearsal")
                 and j["unit"] != "s0-atari-dream_rehearsal"}

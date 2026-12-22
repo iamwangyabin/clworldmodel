@@ -23,13 +23,14 @@ flock -n 9 || exit 75
 import json, sys
 with open(sys.argv[1]) as stream:
     assignments = json.load(stream)
-if sum(j["unit"] == sys.argv[2] and j["seed"] == int(sys.argv[3]) for j in assignments) != 1:
+if sum(j["unit"] == sys.argv[2] and j["seed"] == int(sys.argv[3])
+       and j["compute_dtype"] == "bfloat16" for j in assignments) != 1:
     raise SystemExit("Unit outside this host's active plan")
 PYPLAN
 cd "$base/workspace"
-[[ $(git rev-parse HEAD) == 0a98a80f950b95d09a24ef90b364b526cd089dc5 ]]
+[[ $(git rev-parse HEAD) == f16c7184d4617d4ad2b7fe36a01ac3ddd063f5c7 ]]
 [[ $(git remote get-url origin) == https://github.com/iamwangyabin/clworldmodel.git ]]
-[[ $(git branch --show-current) == codex/coom-three-benchmarks ]]
+[[ $(git branch --show-current) == codex/paper-suite-bf16 ]]
 [[ -z $(git status --porcelain) ]]
 pids=$(nvidia-smi -i 0 --query-compute-apps=pid --format=csv,noheader,nounits)
 [[ -z $pids ]] || exit 75
@@ -48,11 +49,12 @@ echo "$$" > "$run/pid"
 date -u +%FT%TZ > "$run/started"
 for profile in smoke pilot; do
     echo "$profile" > "$run/phase"
-    "$python" -B scripts/run_paper_suite.py --device cuda --suite "$suite" --method "$method" \
+    "$python" -B scripts/run_paper_suite.py --device cuda --compute-dtype bfloat16 --suite "$suite" --method "$method" \
         --profile "$profile" --seed "$seed" --output "$run/$profile" \
         --upstream-bundle "$bundle" > "$run/$profile.log" 2>&1
     test -s "$run/$profile/summary.json"
+    test -s "$run/$profile/precision.json"
 done
 test -s "$run/pilot/inference.pt"
 cd "$run"
-sha256sum pilot/{manifest.json,updates.jsonl,boundaries.json,summary.json,inference.pt} > SHA256SUMS
+sha256sum pilot/{manifest.json,updates.jsonl,boundaries.json,summary.json,inference.pt,precision.json} > SHA256SUMS
