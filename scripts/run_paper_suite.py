@@ -35,10 +35,16 @@ def main():
                         help="Fresh git bundle relayed from a connected checkout after GitHub fetch")
     parser.add_argument("--evaluate-from", type=Path,
                         help="Matching final inference.pt. Evaluate all tasks without updates.")
+    parser.add_argument("--trace-task", type=int, help="Debug one verify snapshot on four runs of this task index")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
     spec = Experiment(args.suite, args.method, args.profile, args.seed, args.device)
     settings = spec.resolved()
+    if args.trace_task is not None:
+        if not (args.evaluate_from and spec.profile == "verify"
+                and 0 <= args.trace_task < len(spec.course.tasks)):
+            parser.error("--trace-task requires a valid task, --profile verify and --evaluate-from")
+        settings = dict(settings, diagnostic_task=args.trace_task, diagnostic_pairs=2)
     if args.dry_run:
         print(json.dumps(settings, indent=2))
         return
@@ -72,7 +78,7 @@ def main():
     if git["upstream"] != "origin/" + branch:
         parser.error("Configure the matching upstream branch on origin")
     from clworldmodel.suites.envs import inspect
-    from clworldmodel.suites.runtime import evaluate_snapshot, run, write
+    from clworldmodel.suites.runtime import diagnose_snapshot, evaluate_snapshot, run, write
     import torch
 
     if spec.device == "cuda" and not torch.cuda.is_available():
@@ -105,7 +111,10 @@ def main():
     # ViZDoom may create local config files. Keep those under this run only.
     os.chdir(out)
     try:
-        result = evaluate_snapshot(spec, out, snapshot) if snapshot else run(spec, out)
+        if args.trace_task is not None:
+            result = diagnose_snapshot(spec, out, snapshot, args.trace_task)
+        else:
+            result = evaluate_snapshot(spec, out, snapshot) if snapshot else run(spec, out)
         print(json.dumps(result, allow_nan=False), flush=True)
     except BaseException:
         write(out / "failure.json", {"traceback": traceback.format_exc()})

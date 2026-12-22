@@ -158,6 +158,26 @@ class ScheduleTests(unittest.TestCase):
         np.testing.assert_equal(numpy, np.random.get_state())
         self.assertTrue(torch.equal(tensor, torch.get_rng_state()))
 
+    def test_diagnostic_only_records_input_digest_and_executed_actions(self):
+        import hashlib
+        from collections import Counter
+        from types import SimpleNamespace
+        from unittest.mock import Mock, patch
+        import numpy as np
+        from clworldmodel.suites.runtime import evaluate
+
+        spec = Experiment("coom", "dv3", "verify", 17, "cpu")
+        agent = SimpleNamespace(spec=spec, modules=dict, policy=lambda _: lambda frame, first: 3)
+        image = np.zeros((64, 64, 3), dtype=np.uint8)
+        env = Mock(reset_frames=0)
+        env.step.return_value = (None, -1., True, False, {"raw_frames": 2})
+        steps = []
+        with patch("clworldmodel.suites.runtime.open_task", return_value=(env, image)):
+            trace_result = evaluate(agent, 0, Counter(), trace=steps)
+            self.assertEqual(trace_result, evaluate(agent, 0, Counter()))
+        self.assertEqual(steps, [{"rgb_sha256": hashlib.sha256(image.tobytes()).hexdigest(),
+                                  "action": 3, "reward": -1., "frames": 2, "route": None}])
+
     def test_checkpoint_rejects_changed_schedule(self):
         from clworldmodel.suites.runtime import check_snapshot
         spec = Experiment("atari", "dv3", "verify", 1, "cpu")

@@ -140,3 +140,10 @@ the original evaluation seeds. The two runs use separate output directories.
 The saved model is for fixed-policy inference only. Re-evaluation of a saved
 model does not supply another independent seed. Smoke and verify always use
 short training schedules. Do not infer final paper performance from them.
+
+For a diagnostic, append `--trace-task 0` to the verify snapshot command
+with a separate output path. This runs only the chosen task, twice in each
+of two fresh working directories. It records SHA-256 digests of the RGB
+inputs, executed actions, routes, rewards and frame deltas. Use this to
+locate differences between first and subsequent simulator starts. All four
+episodes are separately counted, excluded from scores and have no updates.

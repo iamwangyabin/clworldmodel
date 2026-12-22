@@ -2,6 +2,7 @@
 """Single-stream training. A replay column holds one task and T executed actions."""
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import random
@@ -53,7 +54,7 @@ def frozen(agent):
         np.random.set_state(numpy)
 
 
-def evaluate(agent, task, counts, split="eval", policy=None):
+def evaluate(agent, task, counts, split="eval", policy=None, *, trace=None):
     spec = agent.spec
     b = spec.budget
     episodes = []
@@ -70,7 +71,13 @@ def evaluate(agent, task, counts, split="eval", policy=None):
                 steps = 0
                 frames = 0
                 while True:
-                    frame, reward, term, trunc, info = env.step(act(frame, steps == 0))
+                    action = act(frame, steps == 0)
+                    if trace is not None:
+                        rgb = hashlib.sha256(frame.tobytes()).hexdigest()
+                    frame, reward, term, trunc, info = env.step(action)
+                    if trace is not None:
+                        trace.append(dict(rgb_sha256=rgb, action=action, reward=float(reward),
+                                          frames=info["raw_frames"], route=getattr(act, "route", None)))
                     total += float(reward)
                     steps += 1
                     frames += info["raw_frames"]
@@ -172,6 +179,30 @@ def restore_agent(spec, payload):
             raise ValueError("AWM compression layout differs from snapshot")
         agent.teacher = None
     return agent
+
+
+def diagnose_snapshot(spec, out: Path, path: Path, task: int):
+    """Repeat a frozen evaluation twice in each of two fresh game directories."""
+    agent = restore_agent(spec, torch.load(path, map_location="cpu", weights_only=True))
+    counts = Counter()
+    rows = []
+    for pair in range(2):
+        directory = out / f"pair-{pair}"
+        directory.mkdir()
+        previous = Path.cwd()
+        try:
+            os.chdir(directory)
+            for trial in range(2):
+                trace = []
+                row = evaluate(agent, task, counts, trace=trace)
+                write(directory / f"trace-{trial}.json", trace)
+                rows.append(row)
+        finally:
+            os.chdir(previous)
+    summary = dict(complete=True, evaluation_only=True, diagnostic_only=True,
+                   counts=dict(counts), trials=rows)
+    write(out / "summary.json", summary)
+    return summary
 
 
 def evaluate_snapshot(spec, out, path):
