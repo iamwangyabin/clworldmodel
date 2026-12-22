@@ -9,6 +9,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import time
 
 from clworldmodel.suites.spec import Experiment
 from scripts.paper_fleet import ORIGIN, plan
@@ -48,18 +49,33 @@ def check_result(job: dict, folder: Path, profile: str) -> None:
         raise RuntimeError(f"Invalid {profile} result for {job['unit']}")
 
 
-def check_source(source: Path) -> None:
+def relay_source(bundle: Path) -> str:
+    path = bundle.resolve(strict=True)
+    if not -30 <= time.time() - path.stat().st_mtime <= 600:
+        raise ValueError("Need a fresh GitHub relay")
+    head = subprocess.check_output(["git", "bundle", "list-heads", str(path)],
+                                   text=True, timeout=35).strip()
+    if head != f"{PIN} refs/heads/{BRANCH}":
+        raise ValueError("Relayed commit or branch mismatch")
+    return str(path)
+
+
+def check_source(source: Path, bundle: Path | None = None) -> None:
     def git(*args: str) -> str:
         return subprocess.check_output(["git", *args], cwd=source, text=True, timeout=90).strip()
     if git("remote", "get-url", "origin") != ORIGIN or git("branch", "--show-current") != BRANCH:
         raise RuntimeError("Unexpected training repository")
-    git("fetch", "--no-tags", "origin", f"refs/heads/{BRANCH}:refs/remotes/origin/{BRANCH}")
+    upstream = "origin"
+    if bundle:
+        upstream = relay_source(bundle)
+        git("bundle", "verify", upstream)
+    git("fetch", "--no-tags", upstream, f"refs/heads/{BRANCH}:refs/remotes/origin/{BRANCH}")
     if (git("status", "--porcelain") or git("rev-parse", "HEAD") != PIN
             or git("rev-parse", "@{upstream}") != PIN):
         raise RuntimeError("Refusing to run outside the clean, synchronized MUSA revision")
 
 
-def worker(root: Path, job: dict) -> None:
+def worker(root: Path, job: dict, bundle: Path | None = None) -> None:
     gpu, lane = job["gpu"], job["lane"]
     source = root / "workspace"
     py = root / "env" / "bin" / "python"
@@ -69,7 +85,7 @@ def worker(root: Path, job: dict) -> None:
     run = root / "jobs" / job["unit"]
     with (root / f"gpu-{gpu}-{lane}.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        check_source(source)
+        check_source(source, bundle)
         if (root / "PAUSE").exists():
             raise RuntimeError("Dispatch paused")
         run.mkdir(parents=True, exist_ok=False)
@@ -83,6 +99,8 @@ def worker(root: Path, job: dict) -> None:
                 cmd = [str(py), "-B", "scripts/run_paper_suite.py", "--device", "musa",
                        "--suite", job["suite"], "--method", job["method"], "--profile", profile,
                        "--seed", str(job["seed"]), "--output", str(run / profile)]
+                if bundle:
+                    cmd.extend(["--upstream-bundle", relay_source(bundle)])
                 with (run / (profile + ".log")).open("x") as log:
                     subprocess.run(cmd, cwd=source, env=env, stdout=log, stderr=subprocess.STDOUT, check=True)
                 check_result(job, run / profile, profile)
@@ -101,6 +119,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", required=True, type=Path)
     parser.add_argument("--unit")
+    parser.add_argument("--upstream-bundle", type=Path, help="Fresh, verified training branch from GitHub")
     args = parser.parse_args()
     if not args.root.is_absolute():
         parser.error("Pass an absolute campaign root")
@@ -113,7 +132,7 @@ def main() -> None:
     job = next((j for j in jobs if j["unit"] == args.unit), None)
     if not job:
         parser.error("Unit is outside this handoff")
-    worker(root, job)
+    worker(root, job, args.upstream_bundle)
 
 
 if __name__ == "__main__":

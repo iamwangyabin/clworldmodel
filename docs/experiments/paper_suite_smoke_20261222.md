@@ -133,3 +133,9 @@ python -B scripts/audit_paper_suite.py --device musa "$RUN/checks/v2"
 如系统已安装同名 scripts 包，调度器可用 Python 的 `-SB` 标志隔离，
 训练子进程仍使用各自的虚拟环境。八卡机的 Atari 队列接收
 [原 3080 的 19 个未开始单元](AWM_AUTOROUTE_PAPER_PLAN.md#2026-12-22-s4000-pilot-handoff)。
+
+首波 8 项由服务器直连 GitHub。随后服务器到 GitHub 的 443 端口连接超时。
+再次调度时可沿用协议中的中转规范，在干净的训练分支重新拉取 GitHub 并核对
+HEAD 和远端跟踪分支，再生成只含训练分支的 Git 包。用
+`--upstream-bundle` 传入调度器，短测和完整训练入口分别复查时效、分支、
+提交和工作区状态。中转信息和 SHA-256 由训练入口记录。

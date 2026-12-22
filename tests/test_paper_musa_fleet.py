@@ -34,3 +34,20 @@ class TestTransfer(unittest.TestCase):
                         dict(self.receipt, states={**self.states, "s2-atari-arrow": "running"})]:
             with self.assertRaises(ValueError):
                 m.allocate(receipt)
+
+    def test_relay_must_be_fresh_and_pinned(self):
+        import tempfile
+        from pathlib import Path
+        from unittest.mock import patch
+
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "upstream.bundle"
+            path.write_bytes(b"fixture")
+            with patch.object(m.subprocess, "check_output", return_value="b" * 40 + " refs/heads/" + m.BRANCH):
+                with self.assertRaisesRegex(ValueError, "commit"):
+                    m.relay_source(path)
+            with patch.object(m.time, "time", return_value=path.stat().st_mtime + 650):
+                with self.assertRaisesRegex(ValueError, "fresh"):
+                    m.relay_source(path)
+            with patch.object(m.subprocess, "check_output", return_value=m.PIN + " refs/heads/" + m.BRANCH):
+                self.assertEqual(m.relay_source(path), str(path.resolve()))
