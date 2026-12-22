@@ -303,3 +303,9 @@ twice. Add the second slot only after checking device utilization, host
 resources and pilot progress. The last three jobs use freed first slots.
 Each unit runs its own smoke before the pilot. Each launch fetches the training
 branch. Keep failed attempts separate and preserve all original source jobs.
+
+For each last-wave cell, `--wait-for-prior` waits on the first process's
+slot lock and checks its successful exit and full pilot ledger. It fetches
+fresh upstream evidence when the slot becomes available. A network failure
+before the job directory exists permits a fetch retry. Any training failure
+stops the slot and remains recorded. Do not queue expiring relay bundles.

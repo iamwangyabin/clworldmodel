@@ -115,10 +115,29 @@ def worker(root: Path, job: dict, bundle: Path | None = None) -> None:
             (run / "exit.tmp").replace(run / "exit")
 
 
+def wait_for_prior(root: Path, jobs: list[dict], job: dict) -> None:
+    """Wait on the predecessor's actual process lock and validate its exit ledger."""
+    if job["wave"] != 2:
+        raise ValueError("Only the final three cells reuse an occupied slot")
+    gpu, lane = job["gpu"], job["lane"]
+    prior = next(j for j in jobs if (j["gpu"], j["lane"], j["wave"]) == (gpu, lane, 0))
+    folder = root / "jobs" / prior["unit"]
+    if not folder.is_dir():
+        raise RuntimeError("Missing predecessor")
+    print("Waiting for", prior["unit"], flush=True)
+    with (root / f"gpu-{gpu}-{lane}.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        if not (folder / "exit").exists() or (folder / "exit").read_text().strip() != "0":
+            raise RuntimeError("Predecessor failed or interrupted")
+        check_result(prior, folder / "pilot", "pilot")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", required=True, type=Path)
     parser.add_argument("--unit")
+    parser.add_argument("--wait-for-prior", action="store_true",
+                        help="Wait for the first run in this slot and fetch fresh GitHub evidence")
     parser.add_argument("--upstream-bundle", type=Path, help="Fresh, verified training branch from GitHub")
     args = parser.parse_args()
     if not args.root.is_absolute():
@@ -132,6 +151,19 @@ def main() -> None:
     job = next((j for j in jobs if j["unit"] == args.unit), None)
     if not job:
         parser.error("Unit is outside this handoff")
+    if args.wait_for_prior:
+        if args.upstream_bundle:
+            parser.error("Do not queue an expiring relay bundle")
+        wait_for_prior(root, jobs, job)
+        while True:
+            try:
+                worker(root, job)
+                return
+            except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
+                if (root / "jobs" / job["unit"]).exists() or "fetch" not in exc.cmd:
+                    raise
+                print("Pre-launch Git fetch unavailable, retrying in 5 minutes", flush=True)
+                time.sleep(300)
     worker(root, job, args.upstream_bundle)
 
 

@@ -51,3 +51,25 @@ class TestTransfer(unittest.TestCase):
                     m.relay_source(path)
             with patch.object(m.subprocess, "check_output", return_value=m.PIN + " refs/heads/" + m.BRANCH):
                 self.assertEqual(m.relay_source(path), str(path.resolve()))
+
+    def test_tail_waits_for_same_card_success(self):
+        import tempfile
+        from pathlib import Path
+        from unittest.mock import patch
+
+        jobs = m.allocate(self.receipt)
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            with self.assertRaises(ValueError):
+                m.wait_for_prior(root, jobs, jobs[0])
+            folder = root / "jobs" / jobs[0]["unit"]
+            folder.mkdir(parents=True)
+            with self.assertRaises(RuntimeError):
+                m.wait_for_prior(root, jobs, jobs[16])
+            (folder / "exit").write_text("1")
+            with self.assertRaises(RuntimeError):
+                m.wait_for_prior(root, jobs, jobs[16])
+            (folder / "exit").write_text("0")
+            with patch.object(m, "check_result") as verify:
+                m.wait_for_prior(root, jobs, jobs[16])
+                verify.assert_called_once_with(jobs[0], folder / "pilot", "pilot")
