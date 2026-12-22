@@ -13,6 +13,48 @@ contains experiment-facing code.
   smoke matrix and optionally compares CO8 final evaluations with independent
   snapshot reads. See the [execution record](../docs/experiments/paper_suite_smoke_20261222.md).
 
+### Paper fleet
+
+The [experiment plan, section 2.4](../docs/experiments/AWM_AUTOROUTE_PAPER_PLAN.md)
+owns the four-host allocation. Rebuild all 120 pilot entries offline with
+`PYTHONPATH=src python3 -B scripts/paper_fleet.py plan`. Each host has its own
+queue in a private campaign directory. The pinned training checkout is
+`workspace/`, the scheduler checkout is `control/`, and the installed
+[worker](run_paper_worker.sh) is `worker.sh`. Keep the host-local SSH, virtual
+environment paths and interpreter settings outside the repositories.
+
+For the deployed campaign, run `bash queue.sh status` from that directory.
+The host wrapper passes the local host alias, absolute root and Python
+interpreters to [paper_fleet.py](paper_fleet.py). The `check` action verifies
+a fresh GitHub fetch, the clean pin and the bundle, without starting training.
+Run `bash queue.sh serve` once per host in a detached session. An exclusive
+lock prevents duplicate dispatchers. A file named `PAUSE` in that directory
+blocks new workers and leaves current training running. Each launch requires
+an idle GPU, 10 GiB available system RAM and 5 GiB free on the output partition.
+The latter guard matters especially on the 3090.
+
+The queue refreshes `status.json` every minute while training. Inspect
+`jobs/<unit>/{smoke,pilot}/`, `phase`, `exit`, `queue.log` and `SHA256SUMS`.
+Verify each completed unit with `sha256sum -c SHA256SUMS` in its job directory.
+A nonzero exit, interrupted process or invalid result blocks further seeds of
+that method/course on its host. Other combinations can proceed. A changed
+upstream pin requires review. Git connection failures are retried after five
+minutes. A queue restart discovers existing jobs. Preserve every attempt and
+review interruptions separately because inference snapshots cannot resume.
+
+The optional [connected relay](relay_paper_fleet.py) uses SSH aliases from
+the plan. Its local root has its own clean `workspace/` at the training pin.
+Use `PYTHONPATH=src python3 -B scripts/relay_paper_fleet.py MODE --root "$LOCAL_ROOT" --remote-dir "$CAMPAIGN"`
+from a clean controller checkout. The remote directory is under the user's
+home and carries a private `interpreters` file setting `TRAIN_PYTHON` and,
+on the COOM machine, `COOM_PYTHON`. The `backup` mode only pulls status and
+job artifacts. The `probe` mode additionally verifies a fresh GitHub relay
+without launching. The `watch` mode checks every 15 minutes until all queues
+finish or are blocked. It can relay a verified bundle for an idle queue and
+invoke the same GPU-locked worker. Use `PAUSE_RELAY` at the local root to
+disable this fallback or `STOP_RELAY` to end local polling. Neither file
+stops remote training. No remote outputs are deleted.
+
 ## Retained launchers (cleanup in progress)
 
 - `run_arrow_ar50_atari.py`: ARROW-50 with MLP behavior.

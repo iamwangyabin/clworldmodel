@@ -145,9 +145,40 @@ CoinRun 累积变体和 [COOM CO8](../protocols/coom_co8_rgb64_v1.md) 八个目�
 质心选择任务分支，AWM-AutoRoute 沿用 v4 两帧概率重构。须区分训练标签、
 自动路由、选模回合、额外更新、规划开销与历史存储量。
 所有 smoke 使用缩短的任务时长和缩小的网络，未参与正式统计。
-若按每格五个 seed 估算，扩展主表为 120 个完整训练单元。正式训练前还需
-冻结预算与 seed，核准适配差异。旧结果能否复用取决于可比性审计。
-原 57 个单元的历史分母保持不变。
+
+#### 四机部署与 TODO（2026-12-22）
+
+**8 个方法 × 3 个 benchmark × 5 个种子，共 24 组、120 个完整课程单元。**
+这次使用 [PaperSuite-v3](../protocols/paper_suite_v2.md) 已登记的 `pilot` 预算。
+所有方法按相同的 S0–S4 配对，沿用项目 [DV3/FIFO 的种子顺序](../../scripts/run_dv3_fifo_atari.py#L32)
+`123456789`、`1337`、`31337`、`42`、`987654321`。原 57 个单元的分母和历史
+种子保持不变。短测单列。正式统计前需核准适配差异、预算、种子和可比性。
+
+- [x] 在四台指定机器上建立独立、干净的训练目录，校验已推送版本，首批各通过一次目标 GPU 短测。
+- [x] 生成并部署 120 个唯一单元，核对远端清单和本地矩阵相同。首批四项均已写出模型和策略更新。
+- [x] 备份首批日志，核对 COOM 首个边界的 20 万次训练决策和 16 个自然结束的 Pitfall 评估回合。
+- [ ] 完成 S0 共 24 项。逐项核验任务切换、历次评估、额外更新、实际回放字节和原始回报。
+- [ ] 完成 S1、S2 共 48 项和 S3、S4 共 48 项。按机器独立顺序推进，每台先跑完本机 S0 队列。
+- [ ] 复核失败和中断记录，补齐本地备份并校验 SHA-256。保留失败目录，禁止根据分数换种子。
+- [ ] 完成协议审计，按课程汇总五种子的最终表现与遗忘，单列 COOM 成功率、规划和选模开销。
+
+| 主机 | 显存 | 每个种子的先后顺序 | 五种子合计 |
+|---|---:|---|---:|
+| 4090-1 | 24 GB | CoinRun AWM-AutoRoute → CoinRun Dream Rehearsal → Atari EWC → CoinRun ER → Atari PWM | 25 |
+| 4090-2 | 24 GB | Atari PackNet → Atari AWM-AutoRoute → CoinRun PackNet → CoinRun EWC → CoinRun PWM | 25 |
+| 3090 | 24 GB | COOM 依次运行 ARROW-50、AWM-AutoRoute、PackNet、Dream Rehearsal、ER、EWC、DV3 → CoinRun DV3、ARROW-50 → COOM PWM | 50 |
+| 3080 | 10 GB | Atari DV3 → Atari ARROW-50 → Atari ER → Atari Dream Rehearsal | 20 |
+
+每行首项于 2026-12-22 16:01（北京时间）启动。16:28 复查时 4 个 pilot 在跑，116 个待跑，
+尚无完整课程结束。Atari、CoinRun 各有 6 个任务，每单元 8,847,360 次决策。COOM 有 8 个任务，
+每单元 1,600,000 次决策。每个边界为每个已见任务安排 16 个独立评估回合。不同课程时长不同，
+上表的单元数量不能直接换算成 GPU 小时。
+
+[调度清单和操作说明](../../scripts/README.md#paper-fleet)以
+`0a98a80f950b95d09a24ef90b364b526cd089dc5` 为训练版本，
+`6bf69ea8c8b28c82834bab7428bd5c299db717fc` 为首批队列版本。
+每卡串行，每项先 `smoke` 后 `pilot`。断开 SSH 后继续运行。训练中断时
+`inference.pt` 只能用于推理，无法恢复训练。每台服务器的 `status.json` 给出当前进度。
 
 ## 3. 不增加完整训练单元的评估与图表
 
