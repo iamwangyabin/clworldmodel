@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+from importlib.metadata import distributions
 import json
 import os
 import platform
@@ -65,9 +66,7 @@ def main():
                 "cudnn_benchmark": torch.backends.cudnn.benchmark,
                 "deterministic_algorithms": torch.are_deterministic_algorithms_enabled(),
                 "metric_schema": "boundary-retention-v1",
-                "packages": subprocess.check_output(
-                    [sys.executable, "-m", "pip", "list", "--disable-pip-version-check",
-                     "--format=freeze"], text=True).splitlines()}
+                "packages": sorted({f"{d.metadata['Name']}=={d.version}" for d in distributions()})}
     out.mkdir(parents=True, exist_ok=False)
     write(out / "manifest.json", manifest)
     # ViZDoom may create local config files. Keep those under this run only.

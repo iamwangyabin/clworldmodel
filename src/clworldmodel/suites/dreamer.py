@@ -5,7 +5,7 @@ from __future__ import annotations
 import torch
 from torch.nn import functional as F
 
-from ac import build_actor_critic_opt, train_ac_from_wm, zh_to_ac_state
+from ac import train_bounded_dream_rehearsal, build_actor_critic_opt, train_ac_from_wm, zh_to_ac_state
 from replay import FifoReplay, LongTermReplay, MultiTypeReplay
 from wm import WorldModel
 from .spec import Experiment
@@ -16,7 +16,9 @@ def build_replay(spec: Experiment):
     def buffer(kind, slots):
         return kind(b.length, slots, spec.course.actions, "cpu",
                     store_task_ids=True, observation_dtype="uint8")
-    if spec.method == "arrow":
+    if spec.method == "dream_rehearsal":
+        return buffer(LongTermReplay, b.slots)
+    if spec.method in ("arrow", "awm"):
         return MultiTypeReplay(buffer(FifoReplay, b.slots // 2),
                                buffer(LongTermReplay, b.slots // 2),
                                sampling_weights=(0.5, 0.5))
@@ -60,15 +62,21 @@ class Dreamer:
     def observe(self, data):
         self.replay.add(*data, task_id=self.index)
 
+    def world_objective(self, batch):
+        return self.wm.compute_loss(*batch)[0]
+
     def learn_world(self):
         b = self.spec.budget
         batch = self.replay.minibatch(b.batch_time, b.batch_size, mb_device=self.device)
-        loss, _ = self.wm.compute_loss(*batch)
+        loss = self.world_objective(batch)
         self.optimizer.zero_grad(set_to_none=True)
         loss.backward()
         torch.nn.utils.clip_grad_norm_(self.wm.parameters(), 1000., error_if_nonfinite=True)
         self.optimizer.step()
         return loss.detach()
+
+    def ac_args(self):
+        return {}
 
     def learn(self, block: int, counts):
         b = self.spec.budget
@@ -76,10 +84,25 @@ class Dreamer:
         counts["wm_online_updates"] += len(losses)
         _, _, stats = train_ac_from_wm(
             self.wm, self.replay, b.ac_updates, n_sync=b.imag_batch, dream_steps=b.horizon,
-            aco=self.aco, lr=self.spec.ac_lr)
+            aco=self.aco, lr=self.spec.ac_lr, **self.ac_args())
         counts["actor_updates"] += b.ac_updates
         counts["critic_updates"] += b.ac_updates
         counts["imagined_transitions"] += b.ac_updates * b.imag_batch * b.horizon
+        if self.spec.method == "dream_rehearsal":
+            from ..continual.dream_rehearsal import crossed_rehearsal_intervals
+            options = self.spec.options
+            end = counts["agent_decisions"]
+            due = crossed_rehearsal_intervals(end - b.decisions, end, options.pop("interval"))
+            updates = options.pop("updates") * due
+            if updates:
+                for task in range(self.index):
+                    result = train_bounded_dream_rehearsal(
+                        self.wm, self.replay, self.aco, replay_task_id=task,
+                        updates=updates, **options)
+                    counts["extra_actor_updates"] += updates
+                    counts["rehearsal_trajectories"] += int(result["dreamed_trajectories"])
+                    counts["rehearsal_imagined_transitions"] += (
+                        int(result["dreamed_trajectories"]) * options["dream_steps"])
         return {"world_loss": float(torch.stack(losses).mean()), "ac_loss": stats["total_loss"]}
 
     def boundary(self, validate, counts):

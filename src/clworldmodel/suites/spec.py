@@ -17,11 +17,17 @@ class Course:
 
 
 COURSES = {
+    "atari": Course(tuple(f"ALE/{game}-v5" for game in (
+        "MsPacman", "Boxing", "CrazyClimber", "Frostbite", "Seaquest", "Enduro")),
+        18, 4, (.05, 1., .001, .2, .5, .5)),
+    "coinrun": Course(("CoinRun", "CoinRun+NB", "CoinRun+NB+RT", "CoinRun+NB+RT+GA",
+                       "CoinRun+NB+RT+GA+MA", "CoinRun+NB+RT+GA+MA+CA"),
+                      15, 1, (1.,) * 6, False, 4),
     "coom": Course(("pitfall", "arms_dealer", "hide_and_seek", "floor_is_lava",
                     "chainsaw", "raise_the_roof", "run_and_gun", "health_gathering"),
                    12, 4, (1.,) * 8),
 }
-METHODS = ("dv3", "arrow")
+METHODS = ("dv3", "arrow", "er", "ewc", "packnet", "dream_rehearsal")
 PROFILES = ("smoke", "verify", "pilot")
 SPLITS = ("train", "eval", "selection", "action", "compress")
 
@@ -52,7 +58,7 @@ class Experiment:
     seed: int
     device: str = "cuda"
     wm_lr: float = 1.e-4
-    ac_lr: float = 3.e-5
+    ac_lr: float = 1.e-4
 
     def __post_init__(self):
         if self.suite not in COURSES or self.method not in METHODS:
@@ -61,7 +67,7 @@ class Experiment:
             raise ValueError("Invalid profile or device")
         if type(self.seed) is not int or not 0 <= self.seed < 2**32:
             raise ValueError("Require a uint32 seed")
-        if self.wm_lr != 1.e-4 or self.ac_lr != 3.e-5:
+        if self.wm_lr != 1.e-4 or self.ac_lr != 1.e-4:
             raise ValueError("Learning rates are fixed in this protocol")
 
     @property
@@ -84,15 +90,34 @@ class Experiment:
         raw = f"{self.seed}/{split}/{task}/{episode}".encode("ascii")
         return int.from_bytes(hashlib.sha256(raw).digest()[:4], "big") % 2**31
 
+    @property
+    def options(self) -> dict:
+        pilot = self.profile == "pilot"
+        if self.method == "dream_rehearsal":
+            return dict(interval=2000 if pilot else 16, updates=50 if pilot else 1,
+                        n_sync=16 if pilot else 2, context_steps=64 if pilot else 4,
+                        dream_steps=15 if pilot else 3, discount=.997, top_fraction=.25,
+                        realized_threshold=.3, realized_bonus=10.,
+                        bootstrap_last_imagined_feature=True)
+        if self.method == "er":
+            return dict(slots_per_old_task=max(1, int(.025 * self.budget.slots)),
+                        history_fraction=.25)
+        if self.method == "ewc":
+            return dict(fisher_batches=50 if pilot else 1, strength=5000.)
+        if self.method == "packnet":
+            return dict(prune_fraction=.75, recovery_updates=max(
+                1, round(self.budget.blocks * self.budget.wm_updates * .1)))
+        return {}
+
     def resolved(self) -> dict:
         b = self.budget
         count = len(self.course.tasks)
         pixels = 64 * 64 * 3
         transition_bytes = pixels + 4 * (self.course.actions + 3)
         return {
-            **asdict(self), "protocol": f"PaperSuite-v1-{self.suite}-{self.profile}",
+            **asdict(self), "protocol": f"PaperSuite-v2-{self.suite}-{self.profile}",
             "classification": "pilot" if self.profile == "pilot" else "smoke",
-            "course": asdict(self.course), "budget_per_block": asdict(b),
+            "options": self.options, "course": asdict(self.course), "budget_per_block": asdict(b),
             "decision_budget": b.decisions * b.blocks * count,
             "wm_online_budget": b.wm_updates * b.blocks * count,
             "actor_critic_budget": b.ac_updates * b.blocks * count,
@@ -100,7 +125,10 @@ class Experiment:
                        "observation": "uint8 RGB CHW on CPU, uncompressed",
                        "observation_bytes": pixels * b.slots * b.length,
                        "tensor_bytes_with_task_ids": b.slots * (b.length * transition_bytes + 8),
-                       "selection": "50% FIFO, 50% LTDM per batch" if self.method == "arrow" else "FIFO"},
+                       "selection": {"arrow": "50% FIFO, 50% LTDM per batch",
+                                     "dream_rehearsal": "bounded LTDM",
+                                     "er": "FIFO plus fixed old-task quotas",
+                                     "dv3": "FIFO"}.get(self.method, "per-stage FIFO")},
             "seed_streams": {s: [[self.seed_for(s, i, j) for j in
                                    range(b.eval_episodes if s in ("eval", "selection", "compress") else 1)]
                                   for i in range(count)] for s in SPLITS},

@@ -76,6 +76,7 @@ def evaluate(agent, task, counts, split="eval", policy=None):
                     frames += info["raw_frames"]
                     if term or trunc or steps == b.eval_cap:
                         break
+                counts[split + "_reset_frames"] += getattr(env, "reset_frames", 0)
                 counts[split + "_decisions"] += steps
                 counts[split + "_raw_frames"] += frames
                 counts[split + "_episodes"] += 1
@@ -123,6 +124,7 @@ def train_stage(agent, task, counts, out):
                 log.write(json.dumps(dict(stage=task, block=block, raw_reward_sum=raw,
                                           counters=dict(counts), **metrics), allow_nan=False) + "\n")
     finally:
+        counts["reset_frames"] += getattr(env, "reset_frames", 0)
         env.close()
 
 
@@ -132,7 +134,11 @@ def run(spec: Experiment, out: Path):
     np.random.seed(spec.seed)
     torch.manual_seed(spec.seed)
     torch.set_num_threads(2)
-    agent = Dreamer(spec)
+    if spec.method in ("er", "ewc", "packnet"):
+        from .controls import PrivateHeads
+        agent = PrivateHeads(spec)
+    else:
+        agent = Dreamer(spec)
     counts = Counter()
     rows = []
     raw = []

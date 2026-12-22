@@ -46,3 +46,44 @@ class ScheduleTests(unittest.TestCase):
         self.assertEqual(r.flatten().tolist(), [1, 2, 3, 4])
         self.assertEqual(c.flatten().tolist(), [1, 0, 1, 1])
         self.assertEqual(first.flatten().tolist(), [1, 0, 1, 0])
+
+    def test_three_courses(self):
+        for suite, n, actions in (("coom", 8, 12), ("atari", 6, 18), ("coinrun", 6, 15)):
+            for method in ("arrow", "dv3", "dream_rehearsal", "er", "ewc", "packnet"):
+                run = Experiment(suite, method, "smoke", 42)
+                self.assertEqual(len(run.course.tasks), n)
+                self.assertEqual(run.course.actions, actions)
+                self.assertEqual(run.resolved()["decision_budget"], 16 * n)
+                self.assertFalse(run.resolved()["agent_receives_task_id_at_inference"])
+
+    def test_packnet_old_mask_and_free_coordinates(self):
+        import torch
+        from clworldmodel.suites.controls import Owner
+        weight = torch.arange(1., 9.).reshape(2, 4)
+        mask = Owner(weight)
+        mask.allocate(weight, 0, .75)
+        old = mask.owner == 0
+        self.assertEqual(int(old.sum()), 2)
+        self.assertTrue(torch.equal(weight[old], torch.tensor([7., 8.])))
+        weight[~old] = 3.
+        mask.route = 0
+        self.assertTrue(torch.equal(mask(weight), weight * old))
+        mask.route = None
+        self.assertTrue(torch.equal(mask(weight), weight))
+        mask.allocate(weight, 1, .75)
+        self.assertTrue(torch.equal(mask.owner == 0, old))
+
+    def test_prototypes_are_training_only_and_stop_after_two(self):
+        import numpy as np
+        from clworldmodel.suites.controls import Prototypes
+        proto = Prototypes(3)
+        black = np.zeros((64, 64, 3), dtype=np.uint8)
+        white = black + 255
+        proto.add(0, black)
+        proto.add(1, white)
+        classifier = proto.classifier()
+        self.assertEqual(classifier(black, True), 0)
+        self.assertEqual(classifier(black, False), 0)
+        self.assertEqual(classifier(white, False), 0)
+        self.assertEqual(classifier(white, True), 1)
+        self.assertEqual(proto.count.tolist(), [1, 1, 0])
