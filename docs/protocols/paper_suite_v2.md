@@ -185,3 +185,25 @@ tests exercising those modules, give the test process the same module path.
 ```bash
 PYTHONPATH=src:scripts:tests:third_party/arrow/Code/ARROW_and_DV3/Atari python -m unittest test_paper_suite test_paper_snapshots test_suite_coinrun
 ```
+
+## MUSA execution of the PaperSuite-v3 pilot
+
+The optional `--device musa` binding uses one visible Moore Threads device per
+process. Set `MUSA_VISIBLE_DEVICES` to its physical index. Run from source using
+the MUSA image's Python 3.10, torch and torch_musa 2.11.0.post1, SDK 5.2,
+and the matching driver. Keep the PyTorch 2.3 CUDA installation separate.
+Use two isolated environments that inherit the MUSA runtime. Install the
+existing benchmark pins without replacing the image's torch build. Keep COOM
+and the ALE 0.8.1 import in one environment and ALE 0.11.1 and the project
+Procgen build in the other. Use headless OpenCV 4.11.0.86. Record the package
+inventory, physical device, driver, SDK and backend math flags in the manifest.
+
+This changes the compute backend and PyTorch release. Preserve the same
+training and evaluation clocks, data types, seed lists, replay allocation,
+task order, routing and optimizer settings. Save and restore the visible MUSA
+generator during evaluation and compression trials. Report peak allocator
+usage separately for MUSA. A run remains a pilot, with accelerator and build
+reported by unit. Do not assume matching stochastic traces across platforms.
+Check target-device smoke training and evaluation before assigning a pilot.
+When testing concurrent runs, assign distinct process directories and seeds
+or cells, and compare end-to-end throughput including environment interaction.

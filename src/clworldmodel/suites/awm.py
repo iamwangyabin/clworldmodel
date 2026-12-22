@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 import random
+from contextlib import nullcontext
 from types import SimpleNamespace
 
 import torch
@@ -160,7 +161,10 @@ class AutoRoute(Dreamer):
         trials = []
         for fraction in self.cfg.fractions:
             # Each width sees identical replay draws without changing online RNGs.
-            with train._preserve_training_rng_state():
+            # The upstream context saves Python, NumPy, CPU and CUDA only.
+            extra_rng = (torch.random.fork_rng(devices=[0], device_type="musa")
+                         if self.spec.device == "musa" else nullcontext())
+            with train._preserve_training_rng_state(), extra_rng:
                 _, modules = train._structured_adaptive_qfp_candidate(
                     wm=self.wm, dense_teacher=teacher, task_id=task, fraction=fraction)
                 self.wm.requires_grad_(False)

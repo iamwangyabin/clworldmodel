@@ -46,7 +46,10 @@ def frozen(agent):
     try:
         for module, _ in states:
             module.eval()
-        with torch.no_grad(), torch.random.fork_rng(devices=[0] if agent.spec.device == "cuda" else []):
+        device = agent.spec.device
+        rng = (torch.random.fork_rng(devices=[0], device_type="musa") if device == "musa"
+               else torch.random.fork_rng(devices=[0] if device == "cuda" else []))
+        with torch.no_grad(), rng:
             yield
     finally:
         for module, mode in states:
@@ -332,6 +335,8 @@ def run(spec: Experiment, out: Path, *, check_actions=False):
     summary = {"complete": True, "counts": dict(counts), "raw": boundary_retention(raw),
                "classification": plan["classification"], "resumable": False,
                "peak_cuda_bytes": torch.cuda.max_memory_allocated() if spec.device == "cuda" else 0}
+    if spec.device == "musa":
+        summary["peak_musa_bytes"] = torch.musa.max_memory_allocated()
     if check_actions:
         summary["policy_inputs"] = receipts
     if all(e["success"] is not None for r in rows for t in r["tasks"] for e in t["episodes"]):

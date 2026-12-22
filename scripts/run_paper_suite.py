@@ -22,13 +22,13 @@ VENDOR = ROOT / "third_party/arrow/Code/ARROW_and_DV3/Atari"
 def main():
     # The upstream modules have top-level imports. Confine them to this launcher.
     from git_provenance import require_synced_training_git_state
-    from clworldmodel.suites.spec import COURSES, METHODS, PROFILES, Experiment
+    from clworldmodel.suites.spec import COURSES, DEVICES, METHODS, PROFILES, Experiment
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--suite", choices=COURSES, required=True)
     parser.add_argument("--method", choices=METHODS, required=True)
     parser.add_argument("--profile", choices=PROFILES, default="smoke")
-    parser.add_argument("--device", choices=("cpu", "cuda"), default="cuda")
+    parser.add_argument("--device", choices=DEVICES, default="cuda")
     parser.add_argument("--seed", type=int, default=123456789)
     parser.add_argument("--output", type=Path)
     parser.add_argument("--upstream-bundle", type=Path,
@@ -87,17 +87,34 @@ def main():
     from clworldmodel.suites.runtime import diagnose_snapshot, evaluate_snapshot, run, write
     import torch
 
+    visible = os.environ.get("CUDA_VISIBLE_DEVICES")
+    backend = {}
     if spec.device == "cuda" and not torch.cuda.is_available():
         raise RuntimeError("Requested GPU unavailable")
     gpu = None
     if spec.device == "cuda":
         gpu = subprocess.check_output(["nvidia-smi", "--query-gpu=name,uuid,driver_version",
                                        "--format=csv,noheader"], text=True).splitlines()
+    if spec.device == "musa":
+        import torch_musa
+        visible = os.environ.get("MUSA_VISIBLE_DEVICES", "")
+        if not visible.isdecimal() or not torch.musa.is_available() or torch.musa.device_count() != 1:
+            raise RuntimeError("Expose one physical card with MUSA_VISIBLE_DEVICES=<index>")
+        gpu = subprocess.check_output(
+            ["mthreads-gmi", "--query-gpu=index,name,uuid,driver_version",
+             "--format=csv,noheader", "-i", visible], text=True).splitlines()
+        if len(gpu) != 1 or gpu[0].split(",")[0].strip() != visible:
+            raise RuntimeError("Cannot verify physical MUSA card identity")
+        backend = dict(musa=torch.version.musa, torch_musa=torch_musa.__version__,
+                       mudnn_allow_tf32=torch.backends.mudnn.allow_tf32,
+                       musa_matmul_allow_tf32=torch.backends.musa.matmul.allow_tf32,
+                       gpu_memory_bytes=torch.musa.get_device_properties(0).total_memory)
     manifest = {"config": settings, "git": git, "github_relay": relay, "adapter": inspect(spec),
                 "arrow_base": "cb05e7d97ed83c3cf6e528960db0da6868e29232",
                 "python": sys.version, "os": platform.platform(), "cpu": platform.processor(),
-                "gpu": gpu, "visible_devices": os.environ.get("CUDA_VISIBLE_DEVICES"),
-                "cuda": torch.version.cuda, "gpu_count": torch.cuda.device_count(),
+                "gpu": gpu, "visible_devices": visible, **backend,
+                "cuda": torch.version.cuda,
+                "gpu_count": torch.musa.device_count() if spec.device == "musa" else torch.cuda.device_count(),
                 "cudnn_deterministic": torch.backends.cudnn.deterministic,
                 "cudnn_benchmark": torch.backends.cudnn.benchmark,
                 "deterministic_algorithms": torch.are_deterministic_algorithms_enabled(),

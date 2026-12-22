@@ -29,6 +29,7 @@ COURSES = {
 }
 METHODS = ("dv3", "arrow", "er", "ewc", "packnet", "dream_rehearsal", "awm", "pwm")
 PROFILES = ("smoke", "verify", "pilot")
+DEVICES = ("cpu", "cuda", "musa")
 SPLITS = ("train", "eval", "selection", "action", "compress")
 
 
@@ -63,7 +64,7 @@ class Experiment:
     def __post_init__(self):
         if self.suite not in COURSES or self.method not in METHODS:
             raise ValueError("Unsupported suite or method")
-        if self.profile not in PROFILES or self.device not in ("cpu", "cuda"):
+        if self.profile not in PROFILES or self.device not in DEVICES:
             raise ValueError("Invalid profile or device")
         if type(self.seed) is not int or not 0 <= self.seed < 2**32:
             raise ValueError("Require a uint32 seed")
