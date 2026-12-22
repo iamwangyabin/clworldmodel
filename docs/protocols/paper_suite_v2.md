@@ -147,3 +147,18 @@ of two fresh working directories. It records SHA-256 digests of the RGB
 inputs, executed actions, routes, rewards and frame deltas. Use this to
 locate differences between first and subsequent simulator starts. All four
 episodes are separately counted, excluded from scores and have no updates.
+
+For a strict fixed-input comparison add `--check-actions` to **both**
+verify commands above. At the last boundary it writes compressed uint8
+observations, actions and inferred routes for each held-out episode in
+the ignored run directory. The second process runs its own live episodes,
+then checks each policy output on the recorded inputs in order, with a
+fresh policy state per episode. A checksum mismatch, missing decision,
+different action or different inferred route fails verification. Never add
+these observations to training or commit them to Git. The offline policy
+calls have their own counts and no simulator interactions. Live episode
+differences must be reported separately, even when every offline decision
+matches. This matters because [ViZDoom 1.2.4's tests](https://github.com/Farama-Foundation/ViZDoom/blob/1.2.4/tests/test_gymnasium_wrapper.py#L24-L40)
+identify animated textures as a possible source of same-seed rendering
+differences. A match in this check establishes behavior on the observed
+inputs only.

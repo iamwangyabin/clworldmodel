@@ -54,7 +54,7 @@ def frozen(agent):
         np.random.set_state(numpy)
 
 
-def evaluate(agent, task, counts, split="eval", policy=None, *, trace=None):
+def evaluate(agent, task, counts, split="eval", policy=None, *, trace=None, inputs=None):
     spec = agent.spec
     b = spec.budget
     episodes = []
@@ -72,6 +72,8 @@ def evaluate(agent, task, counts, split="eval", policy=None, *, trace=None):
                 frames = 0
                 while True:
                     action = act(frame, steps == 0)
+                    if inputs is not None:
+                        inputs.append((frame.copy(), action, getattr(act, "route", -1)))
                     if trace is not None:
                         rgb = hashlib.sha256(frame.tobytes()).hexdigest()
                     frame, reward, term, trunc, info = env.step(action)
@@ -205,7 +207,39 @@ def diagnose_snapshot(spec, out: Path, path: Path, task: int):
     return summary
 
 
-def evaluate_snapshot(spec, out, path):
+def save_inputs(path: Path, steps: list) -> str:
+    """Store a held-out episode outside replay. The checksum covers actions and routes too."""
+    frames, actions, routes = zip(*steps)
+    tmp = path.with_suffix(".tmp")
+    with tmp.open("wb") as stream:
+        np.savez_compressed(stream, frames=np.stack(frames), actions=np.asarray(actions, dtype=np.int32),
+                            routes=np.asarray(routes, dtype=np.int32))
+    os.replace(tmp, path)
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def replay_inputs(agent, index: int, path: Path, expected_sha: str) -> int:
+    """Compare every action and inferred route from the same ordered inputs, without a game."""
+    if hashlib.sha256(path.read_bytes()).hexdigest() != expected_sha:
+        raise ValueError(f"Input checksum changed for task {index}")
+    with np.load(path, allow_pickle=False) as episode:
+        images, actions, routes = episode["frames"], episode["actions"], episode["routes"]
+    if (len(images) == 0 or images.shape != (len(images), 64, 64, 3) or images.dtype != np.uint8
+            or actions.shape != routes.shape or actions.shape != (len(images),)):
+        raise ValueError(f"Invalid recorded policy inputs for task {index}")
+    with frozen(agent):
+        seed = agent.spec.seed_for("eval", index)
+        random.seed(seed)
+        np.random.seed(seed)
+        torch.manual_seed(seed)
+        act = agent.policy(False)
+        for i, frame in enumerate(images):
+            if act(frame, i == 0) != actions[i] or getattr(act, "route", -1) != routes[i]:
+                raise ValueError(f"Policy mismatch on task {index} at decision {i}")
+    return len(images)
+
+
+def evaluate_snapshot(spec, out, path, *, check_actions=False):
     payload = torch.load(path, map_location="cpu", weights_only=True)
     agent = restore_agent(spec, payload)
     counts = Counter()
@@ -213,21 +247,40 @@ def evaluate_snapshot(spec, out, path):
     write(out / "evaluation.json", results)
     summary = {"complete": True, "evaluation_only": True, "counts": dict(counts),
                "raw_means": [r["raw_mean"] for r in results]}
+    if check_actions:
+        source = json.loads((path.parent / "summary.json").read_text())
+        original = json.loads((path.parent / "boundaries.json").read_text())[-1]["tasks"]
+        receipts = source["policy_inputs"]
+        checked = []
+        for i in range(len(spec.course.tasks)):
+            length = replay_inputs(agent, i, path.parent / f"inputs-{i}.npz", receipts[i])
+            if length != original[i]["episodes"][0]["decisions"]:
+                raise ValueError(f"Missing decisions for task {i}")
+            checked.append(length)
+        summary["verified_decisions_per_task"] = checked
+        summary["policy_inputs"] = receipts
     write(out / "summary.json", summary)
     return summary
 
 
-def run(spec: Experiment, out: Path):
+def run(spec: Experiment, out: Path, *, check_actions=False):
     agent = make_agent(spec)
     counts = Counter()
     rows = []
     raw = []
+    receipts = []
     for task in range(len(spec.course.tasks)):
         train_stage(agent, task, counts, out)
         def validate(index, split, policy):
             return evaluate(agent, index, counts, split, policy)["raw_mean"]
         boundary = agent.boundary(validate, counts)
-        results = [evaluate(agent, i, counts) for i in range(task + 1)]
+        results = []
+        for i in range(task + 1):
+            capture = check_actions and task == len(spec.course.tasks) - 1
+            inputs = [] if capture else None
+            results.append(evaluate(agent, i, counts, inputs=inputs))
+            if capture:
+                receipts.append(save_inputs(out / f"inputs-{i}.npz", inputs))
         models = agent.modules()
         params = {id(p): p for m in models.values() for p in m.parameters()}
         rows.append(dict(stage=task, tasks=results, boundary=boundary, counters=dict(counts),
@@ -252,6 +305,8 @@ def run(spec: Experiment, out: Path):
     summary = {"complete": True, "counts": dict(counts), "raw": boundary_retention(raw),
                "classification": plan["classification"], "resumable": False,
                "peak_cuda_bytes": torch.cuda.max_memory_allocated() if spec.device == "cuda" else 0}
+    if check_actions:
+        summary["policy_inputs"] = receipts
     if all(e["success"] is not None for r in rows for t in r["tasks"] for e in t["episodes"]):
         summary["success"] = boundary_retention([
             [np.mean([e["success"] for e in t["episodes"]]) for t in row["tasks"]] for row in rows])

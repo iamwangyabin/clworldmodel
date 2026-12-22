@@ -36,10 +36,16 @@ def main():
     parser.add_argument("--evaluate-from", type=Path,
                         help="Matching final inference.pt. Evaluate all tasks without updates.")
     parser.add_argument("--trace-task", type=int, help="Debug one verify snapshot on four runs of this task index")
+    parser.add_argument("--check-actions", action="store_true",
+                        help="Record final verify inputs during training or check every output on reload")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
     spec = Experiment(args.suite, args.method, args.profile, args.seed, args.device)
     settings = spec.resolved()
+    if args.check_actions:
+        if args.profile != "verify" or args.trace_task is not None or spec.budget.eval_episodes != 1:
+            parser.error("--check-actions requires one verify episode per task without --trace-task")
+        settings = dict(settings, verify_actions_and_routes=True)
     if args.trace_task is not None:
         if not (args.evaluate_from and spec.profile == "verify"
                 and 0 <= args.trace_task < len(spec.course.tasks)):
@@ -114,7 +120,10 @@ def main():
         if args.trace_task is not None:
             result = diagnose_snapshot(spec, out, snapshot, args.trace_task)
         else:
-            result = evaluate_snapshot(spec, out, snapshot) if snapshot else run(spec, out)
+            if snapshot:
+                result = evaluate_snapshot(spec, out, snapshot, check_actions=args.check_actions)
+            else:
+                result = run(spec, out, check_actions=args.check_actions)
         print(json.dumps(result, allow_nan=False), flush=True)
     except BaseException:
         write(out / "failure.json", {"traceback": traceback.format_exc()})

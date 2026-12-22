@@ -178,6 +178,33 @@ class ScheduleTests(unittest.TestCase):
         self.assertEqual(steps, [{"rgb_sha256": hashlib.sha256(image.tobytes()).hexdigest(),
                                   "action": 3, "reward": -1., "frames": 2, "route": None}])
 
+    def test_exact_policy_check_rejects_different_actions_routes_and_inputs(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from types import SimpleNamespace
+        import numpy as np
+        from clworldmodel.suites.runtime import save_inputs, replay_inputs
+
+        spec = Experiment("coom", "pwm", "verify", 31, "cpu")
+        expected = [1, 2]
+        def policy(stochastic):
+            self.assertFalse(stochastic)
+            def act(frame, first):
+                act.route = expected[1]
+                return expected[0] if first else int(frame[0, 0, 0])
+            return act
+        agent = SimpleNamespace(spec=spec, modules=dict, policy=policy)
+        frames = [np.full((64, 64, 3), i, dtype=np.uint8) for i in (0, 4)]
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "episode.npz"
+            digest = save_inputs(path, [(frames[0], 1, 2), (frames[1], 4, 2)])
+            self.assertEqual(replay_inputs(agent, 0, path, digest), 2)
+            for expected[:] in ([0, 2], [1, 3]):
+                with self.assertRaisesRegex(ValueError, "decision 0"):
+                    replay_inputs(agent, 0, path, digest)
+            with self.assertRaisesRegex(ValueError, "checksum"):
+                replay_inputs(agent, 0, path, "0" * 64)
+
     def test_checkpoint_rejects_changed_schedule(self):
         from clworldmodel.suites.runtime import check_snapshot
         spec = Experiment("atari", "dv3", "verify", 1, "cpu")
