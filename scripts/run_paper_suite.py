@@ -5,7 +5,9 @@ from __future__ import annotations
 
 import argparse
 from importlib.metadata import distributions
+import hashlib
 import json
+import time
 import os
 import platform
 import subprocess
@@ -29,6 +31,8 @@ def main():
     parser.add_argument("--device", choices=("cpu", "cuda"), default="cuda")
     parser.add_argument("--seed", type=int, default=123456789)
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--upstream-bundle", type=Path,
+                        help="Fresh git bundle relayed from a connected checkout after GitHub fetch")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
     spec = Experiment(args.suite, args.method, args.profile, args.seed, args.device)
@@ -42,7 +46,25 @@ def main():
     branch = subprocess.check_output(["git", "branch", "--show-current"], cwd=ROOT, text=True).strip()
     if not branch:
         parser.error("A tracking branch is required")
-    subprocess.run(["git", "fetch", "--no-tags", "origin",
+    source = "origin"
+    relay = None
+    if args.upstream_bundle:
+        bundle = args.upstream_bundle.resolve(strict=True)
+        age = time.time() - bundle.stat().st_mtime
+        if not -30 <= age <= 600:
+            parser.error("Fetch and relay the upstream again before launch")
+        subprocess.run(["git", "bundle", "verify", str(bundle)], cwd=ROOT, check=True,
+                       stdout=subprocess.DEVNULL)
+        ref = f"refs/heads/{branch}"
+        advertised = subprocess.check_output(["git", "bundle", "list-heads", str(bundle), ref],
+                                             cwd=ROOT, text=True).split()
+        head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+        if advertised != [head, ref]:
+            parser.error("Relayed upstream and launch commit must match")
+        source = str(bundle)
+        relay = {"transport": "GitHub fetch via connected checkout", "age_seconds": age,
+                 "sha256": hashlib.sha256(bundle.read_bytes()).hexdigest(), "commit": head}
+    subprocess.run(["git", "fetch", "--no-tags", source,
                     f"refs/heads/{branch}:refs/remotes/origin/{branch}"], cwd=ROOT, check=True)
     git = require_synced_training_git_state(ROOT)
     if git["upstream"] != "origin/" + branch:
@@ -57,7 +79,7 @@ def main():
     if spec.device == "cuda":
         gpu = subprocess.check_output(["nvidia-smi", "--query-gpu=name,uuid,driver_version",
                                        "--format=csv,noheader"], text=True).splitlines()
-    manifest = {"config": settings, "git": git, "adapter": inspect(spec),
+    manifest = {"config": settings, "git": git, "github_relay": relay, "adapter": inspect(spec),
                 "arrow_base": "cb05e7d97ed83c3cf6e528960db0da6868e29232",
                 "python": sys.version, "os": platform.platform(), "cpu": platform.processor(),
                 "gpu": gpu, "visible_devices": os.environ.get("CUDA_VISIBLE_DEVICES"),

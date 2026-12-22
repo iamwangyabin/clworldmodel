@@ -27,7 +27,7 @@ COURSES = {
                     "chainsaw", "raise_the_roof", "run_and_gun", "health_gathering"),
                    12, 4, (1.,) * 8),
 }
-METHODS = ("dv3", "arrow", "er", "ewc", "packnet", "dream_rehearsal")
+METHODS = ("dv3", "arrow", "er", "ewc", "packnet", "dream_rehearsal", "awm", "pwm")
 PROFILES = ("smoke", "verify", "pilot")
 SPLITS = ("train", "eval", "selection", "action", "compress")
 
@@ -93,6 +93,21 @@ class Experiment:
     @property
     def options(self) -> dict:
         pilot = self.profile == "pilot"
+        if self.method == "awm":
+            return dict(router_version=4, uses_shared_prediction_heads=True, compute_dtype="float32",
+                        mb_n_size=self.budget.batch_size, memory_batch_n=self.budget.batch_size // 4,
+                        current_batch_n=self.budget.batch_size * 3 // 4, first_task_shared_core_lr=.0002,
+                        task_private_lr=.0002, task_route_lr=.001, memory_loss_scale=1.,
+                        interface_q_scale=.1, interface_h_scale=.05, interface_actor_scale=.05,
+                        task_atom_output_regularization=.0001, shared_prediction_distill_scale=.1,
+                        component_gradient_projection=True, consolidation_steps=1000 if pilot else 1,
+                        consolidation_lr=2.e-5, max_drop=.05, fractions=(.75, .5, .25, .125),
+                        recovery_steps=250 if pilot else 1, compression_lr=.0002, qfp_distill_scale=1.)
+        if self.method == "pwm":
+            return dict(experts_per_task=4, latent=256 if pilot else 64, gamma=.99, tau=.01,
+                        population=256 if pilot else 16, elites=32 if pilot else 4,
+                        iterations=4 if pilot else 2, horizon=5 if pilot else 3,
+                        entropy=.01, consistency=2., rho=.9)
         if self.method == "dream_rehearsal":
             return dict(interval=2000 if pilot else 16, updates=50 if pilot else 1,
                         n_sync=16 if pilot else 2, context_steps=64 if pilot else 4,
@@ -120,12 +135,14 @@ class Experiment:
             "options": self.options, "course": asdict(self.course), "budget_per_block": asdict(b),
             "decision_budget": b.decisions * b.blocks * count,
             "wm_online_budget": b.wm_updates * b.blocks * count,
-            "actor_critic_budget": b.ac_updates * b.blocks * count,
+            "actor_budget": b.ac_updates * b.blocks * count,
+            "critic_budget": (b.wm_updates if self.method == "pwm" else b.ac_updates) * b.blocks * count,
             "replay": {"transition_capacity": b.slots * b.length,
                        "observation": "uint8 RGB CHW on CPU, uncompressed",
                        "observation_bytes": pixels * b.slots * b.length,
                        "tensor_bytes_with_task_ids": b.slots * (b.length * transition_bytes + 8),
-                       "selection": {"arrow": "50% FIFO, 50% LTDM per batch",
+                       "selection": {"awm": "task-filtered mixed + protected LTDM",
+                                     "arrow": "50% FIFO, 50% LTDM per batch",
                                      "dream_rehearsal": "bounded LTDM",
                                      "er": "FIFO plus fixed old-task quotas",
                                      "dv3": "FIFO"}.get(self.method, "per-stage FIFO")},

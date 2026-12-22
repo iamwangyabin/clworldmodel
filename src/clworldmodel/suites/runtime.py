@@ -134,7 +134,13 @@ def run(spec: Experiment, out: Path):
     np.random.seed(spec.seed)
     torch.manual_seed(spec.seed)
     torch.set_num_threads(2)
-    if spec.method in ("er", "ewc", "packnet"):
+    if spec.method == "awm":
+        from .awm import AutoRoute
+        agent = AutoRoute(spec)
+    elif spec.method == "pwm":
+        from .pwm import Progressive
+        agent = Progressive(spec)
+    elif spec.method in ("er", "ewc", "packnet"):
         from .controls import PrivateHeads
         agent = PrivateHeads(spec)
     else:
@@ -148,7 +154,11 @@ def run(spec: Experiment, out: Path):
             return evaluate(agent, index, counts, split, policy)["raw_mean"]
         boundary = agent.boundary(validate, counts)
         results = [evaluate(agent, i, counts) for i in range(task + 1)]
-        rows.append(dict(stage=task, tasks=results, boundary=boundary, counters=dict(counts)))
+        models = agent.modules()
+        params = {id(p): p for m in models.values() for p in m.parameters()}
+        rows.append(dict(stage=task, tasks=results, boundary=boundary, counters=dict(counts),
+                         allocated_parameters=sum(p.numel() for p in params.values()),
+                         parameter_bytes=sum(p.numel() * p.element_size() for p in params.values())))
         raw.append([row["raw_mean"] for row in results])
         write(out / "boundaries.json", rows)
         print(json.dumps({"stage": task, "decisions": counts["agent_decisions"],
@@ -157,8 +167,8 @@ def run(spec: Experiment, out: Path):
     if (counts["agent_decisions"] != plan["decision_budget"]
             or counts["collected_transitions"] != counts["agent_decisions"]
             or counts["wm_online_updates"] != plan["wm_online_budget"]
-            or counts["actor_updates"] != plan["actor_critic_budget"]
-            or counts["critic_updates"] != plan["actor_critic_budget"]):
+            or counts["actor_updates"] != plan["actor_budget"]
+            or counts["critic_updates"] != plan["critic_budget"]):
         raise RuntimeError("Executed budgets differ from the registered course")
     if spec.profile != "smoke":
         tmp = out / "inference.pt.tmp"

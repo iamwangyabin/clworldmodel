@@ -32,6 +32,8 @@ atari = [
 coom = [
     # Install via requirements/coom.txt. Upstream wheels omit scenario assets.
     "COOM==1.0.1",
+    # AWM imports the upstream trainer, which registers ALE even for CO8.
+    "ale-py==0.8.1; python_version < '3.12'",
     "sortedcontainers==2.4.0",
     "tqdm==4.67.1",
     "gymnasium==0.28.1",

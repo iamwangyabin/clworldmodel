@@ -62,3 +62,45 @@ Reuse the project's Procgen adapter from commit
 No external code or game assets have been copied from the comparison
 repositories. The Dreamer stack remains the project-maintained MIT vendor
 at its documented commit. Results require a clean, fetched, pushed checkout.
+
+## AWM-AutoRoute and discrete PWM
+
+AWM-AutoRoute uses the original v4 two-frame router, private actor bank,
+shared prediction heads, projected memory gradients, consolidation with
+rollback, and all four candidate widths. Use the existing ARROW model,
+component updates, pruning and loss functions. Selection and compression
+use disjoint training-only validation cohorts and oracle routes. The held-out
+evaluation cohort is always routed automatically. The shared adapter runs
+in FP32 and explicitly resets an episode. This changes the execution clock
+relative to the historical BF16 NextStep trainer. The smoke profile reduces
+consolidation and candidate recovery to one update each. Use Python 3.10
+and ALE 0.8.1 for the COOM trainer import. The Atari and CoinRun workers
+use ALE 0.11.1 and Gymnasium 1.1.1 in their own environment.
+
+The [progressive PWM implementation](https://github.com/object814/Compositional-Continual-Learning-Benchmark/tree/ff6d3ddaffe5d5c459ddde6983b331218ec4fd25/baselines/pwm/tdmpc2/progmoe_training)
+motivates a fresh discrete variant. It adds four dynamics experts per
+task, freezes prior experts, uses task-conditioned weights on each acquired
+prefix, and learns a shared RGB encoder and output and task-specific
+reward, termination, twin Q and policy modules. Training uses latent
+consistency over multiple steps with reset masks, scalar reward and TD
+regression, termination classification and a categorical entropy-regularized
+policy. Use a fixed-seed categorical elite planner for evaluation. The same
+two-frame prototype classifier as the controls selects the prefix and heads.
+No future demonstrations are used. This differs from the original Gaussian
+planner, multimodal inputs and distributional heads. Record model/critic
+updates together, policy updates and candidate transitions separately.
+Never label this variant as a reproduction of the continuous-control results.
+
+## GPU hosts with an intermittent GitHub connection
+
+The default launcher fetches origin directly. When the accelerator host
+cannot reach GitHub, use a connected checkout of the same branch to fetch
+GitHub immediately before the batch. Check that its clean HEAD equals the
+remote-tracking commit and that origin is the project GitHub URL. Create a
+Git bundle of that exact branch relative to a common ancestor and transfer
+it via SSH. The accelerator host verifies the bundle, fetches the relayed
+GitHub ref, fast-forwards its dedicated checkout and runs with
+`--upstream-bundle` pointing to that file. Each worker verifies the bundle
+again, requires the advertised ref to equal HEAD, checks the upstream relation
+and records relay hash and age. Never create a bundle from a local-only ref.
+A relay expires after ten minutes. Repeat the GitHub fetch for another batch.

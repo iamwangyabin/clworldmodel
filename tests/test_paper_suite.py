@@ -87,3 +87,36 @@ class ScheduleTests(unittest.TestCase):
         self.assertEqual(classifier(white, False), 0)
         self.assertEqual(classifier(white, True), 1)
         self.assertEqual(proto.count.tolist(), [1, 1, 0])
+
+    def test_v4_and_planning_profiles(self):
+        for suite in ("coom", "atari", "coinrun"):
+            spec = Experiment(suite, "awm", "smoke", 31)
+            opt = spec.options
+            self.assertEqual(opt["router_version"], 4)
+            self.assertEqual(opt["current_batch_n"] + opt["memory_batch_n"], spec.budget.batch_size)
+            self.assertTrue(opt["component_gradient_projection"])
+            self.assertTrue(opt["uses_shared_prediction_heads"])
+            self.assertEqual(len(opt["fractions"]), 4)
+            pwm = Experiment(suite, "pwm", "smoke", 31)
+            self.assertGreater(pwm.options["population"], pwm.options["elites"])
+            self.assertEqual(pwm.options["experts_per_task"], 4)
+            self.assertEqual(pwm.course.actions, spec.course.actions)
+
+    def test_progressive_frozen_and_discrete_elites(self):
+        import torch
+        from clworldmodel.suites.pwm import Dynamics, elite_distribution
+        model = Dynamics(16, 12, 4, 2)
+        model.expand()
+        model.expand()
+        self.assertEqual(len(model.experts), 4)
+        self.assertTrue(all(not p.requires_grad for p in model.experts[0].parameters()))
+        self.assertTrue(all(p.requires_grad for p in model.experts[-1].parameters()))
+        obs = torch.zeros(2, 16)
+        z, weights = model(obs, torch.eye(12)[:2], 0)
+        self.assertEqual(weights.shape, (2, 2))
+        self.assertEqual(z.shape, obs.shape)
+        choices = torch.tensor([[0, 1], [0, 1], [1, 0]])
+        probs = elite_distribution(choices, torch.tensor([5., 3., 1.]), 2, 12)
+        self.assertEqual(tuple(probs.shape), (2, 12))
+        self.assertEqual(probs.argmax(-1).tolist(), [0, 1])
+        torch.testing.assert_close(probs.sum(-1), torch.ones(2))
