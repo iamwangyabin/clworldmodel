@@ -358,3 +358,16 @@ def median_iqr(values: Sequence[float]) -> dict[str, float]:
         "q25": quantile(0.25),
         "q75": quantile(0.75),
     }
+
+
+def boundary_retention(rows: Sequence[Sequence[float]]) -> dict[str, Any]:
+    """Stage i contains exactly the i+1 seen tasks. Forgetting is signed."""
+    if not rows or any(len(row) != i + 1 for i, row in enumerate(rows)):
+        raise ValueError("Expected a nonempty lower triangular boundary matrix")
+    final = [_finite(x, name="final") for x in rows[-1]]
+    for row in rows:
+        for value in row:
+            _finite(value, name="boundary")
+    loss = [float(row[i]) - final[i] for i, row in enumerate(rows)]
+    return {"schema": "boundary-retention-v1", "final_average": sum(final) / len(final),
+            "per_task_forgetting": loss, "mean_forgetting": sum(loss) / len(loss)}

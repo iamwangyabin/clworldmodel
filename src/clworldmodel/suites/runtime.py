@@ -1,0 +1,169 @@
+# SPDX-License-Identifier: Apache-2.0
+"""Single-stream training. A replay column holds one task and T executed actions."""
+from __future__ import annotations
+
+import json
+import os
+import random
+from collections import Counter
+from contextlib import contextmanager
+from pathlib import Path
+
+import numpy as np
+import torch
+from torch.nn import functional as F
+
+from ..evaluation.metrics import boundary_retention
+from .envs import open_task
+from .spec import Experiment
+
+
+def write(path: Path, value) -> None:
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_text(json.dumps(value, indent=2, allow_nan=False) + "\n")
+    os.replace(tmp, path)
+
+
+def sequence(images, actions, rewards, terminals, starts, n):
+    """CPU tensors [T,1,...], including action leading to each post-action frame."""
+    x = np.asarray(images)
+    if x.shape != (len(actions), 64, 64, 3) or x.dtype != np.uint8:
+        raise ValueError("Expected T × 64 × 64 × 3 uint8")
+    def scalar(values):
+        return torch.as_tensor(values, dtype=torch.float32).reshape(len(actions), 1, 1)
+    return (F.one_hot(torch.tensor(actions, dtype=torch.long), n).float()[:, None],
+            torch.from_numpy(x).permute(0, 3, 1, 2)[:, None], scalar(rewards),
+            1 - scalar(terminals), scalar(starts))
+
+
+@contextmanager
+def frozen(agent):
+    """Keep model modes and every training RNG stream independent of evaluation."""
+    states = [(m, m.training) for m in agent.modules().values()]
+    python, numpy = random.getstate(), np.random.get_state()
+    try:
+        for module, _ in states:
+            module.eval()
+        with torch.no_grad(), torch.random.fork_rng(devices=[0] if agent.spec.device == "cuda" else []):
+            yield
+    finally:
+        for module, mode in states:
+            module.train(mode)
+        random.setstate(python)
+        np.random.set_state(numpy)
+
+
+def evaluate(agent, task, counts, split="eval", policy=None):
+    spec = agent.spec
+    b = spec.budget
+    episodes = []
+    with frozen(agent):
+        for episode in range(b.eval_episodes):
+            seed = spec.seed_for(split, task, episode)
+            random.seed(seed)
+            np.random.seed(seed)
+            torch.manual_seed(seed)
+            env, frame = open_task(spec, task, split, episode)
+            try:
+                act = agent.policy(False) if policy is None else policy()
+                total = 0.
+                steps = 0
+                frames = 0
+                while True:
+                    frame, reward, term, trunc, info = env.step(act(frame, steps == 0))
+                    total += float(reward)
+                    steps += 1
+                    frames += info["raw_frames"]
+                    if term or trunc or steps == b.eval_cap:
+                        break
+                counts[split + "_decisions"] += steps
+                counts[split + "_raw_frames"] += frames
+                counts[split + "_episodes"] += 1
+                episodes.append(dict(seed=seed, raw_return=total, decisions=steps,
+                                     raw_frames=frames, terminal=bool(term), truncated=bool(trunc),
+                                     capped=not (term or trunc), success=info.get("success"),
+                                     success_metric=info.get("success_metric"),
+                                     route=getattr(act, "route", None)))
+            finally:
+                env.close()
+    return {"task": spec.course.tasks[task], "episodes": episodes,
+            "raw_mean": float(np.mean([e["raw_return"] for e in episodes]))}
+
+
+def train_stage(agent, task, counts, out):
+    spec = agent.spec
+    b = spec.budget
+    agent.begin(task)
+    env, frame = open_task(spec, task, "train")
+    try:
+        first = True
+        act = agent.policy(True)
+        for block in range(b.blocks):
+            raw = 0.
+            for _ in range(b.decisions // b.length):
+                images, actions, rewards, terminals, starts = [], [], [], [], []
+                for _ in range(b.length):
+                    with torch.no_grad():
+                        action = act(frame, first)
+                    new, reward, term, trunc, info = env.step(action)
+                    raw += float(reward)
+                    counts["agent_decisions"] += 1
+                    counts["raw_frames"] += info["raw_frames"]
+                    images.append((frame if term and not spec.course.episode_image_available else new).copy())
+                    actions.append(action)
+                    rewards.append(float(reward) * spec.course.reward_scale[task])
+                    terminals.append(bool(term))
+                    starts.append(first)
+                    first = bool(term or trunc)
+                    frame = env.reset()[0] if first else new
+                agent.observe(sequence(images, actions, rewards, terminals, starts, spec.course.actions))
+                counts["collected_transitions"] += b.length
+            metrics = agent.learn(block, counts)
+            with (out / "updates.jsonl").open("a") as log:
+                log.write(json.dumps(dict(stage=task, block=block, raw_reward_sum=raw,
+                                          counters=dict(counts), **metrics), allow_nan=False) + "\n")
+    finally:
+        env.close()
+
+
+def run(spec: Experiment, out: Path):
+    from .dreamer import Dreamer
+    random.seed(spec.seed)
+    np.random.seed(spec.seed)
+    torch.manual_seed(spec.seed)
+    torch.set_num_threads(2)
+    agent = Dreamer(spec)
+    counts = Counter()
+    rows = []
+    raw = []
+    for task in range(len(spec.course.tasks)):
+        train_stage(agent, task, counts, out)
+        def validate(index, split, policy):
+            return evaluate(agent, index, counts, split, policy)["raw_mean"]
+        boundary = agent.boundary(validate, counts)
+        results = [evaluate(agent, i, counts) for i in range(task + 1)]
+        rows.append(dict(stage=task, tasks=results, boundary=boundary, counters=dict(counts)))
+        raw.append([row["raw_mean"] for row in results])
+        write(out / "boundaries.json", rows)
+        print(json.dumps({"stage": task, "decisions": counts["agent_decisions"],
+                          "evaluated": len(results)}), flush=True)
+    plan = spec.resolved()
+    if (counts["agent_decisions"] != plan["decision_budget"]
+            or counts["collected_transitions"] != counts["agent_decisions"]
+            or counts["wm_online_updates"] != plan["wm_online_budget"]
+            or counts["actor_updates"] != plan["actor_critic_budget"]
+            or counts["critic_updates"] != plan["actor_critic_budget"]):
+        raise RuntimeError("Executed budgets differ from the registered course")
+    if spec.profile != "smoke":
+        tmp = out / "inference.pt.tmp"
+        torch.save({"config": plan, "state": agent.state(), "counters": dict(counts),
+                    "resumable": False}, tmp)
+        os.replace(tmp, out / "inference.pt")
+    summary = {"complete": True, "counts": dict(counts), "raw": boundary_retention(raw),
+               "classification": plan["classification"], "resumable": False,
+               "peak_cuda_bytes": torch.cuda.max_memory_allocated() if spec.device == "cuda" else 0}
+    if all(e["success"] is not None for r in rows for t in r["tasks"] for e in t["episodes"]):
+        summary["success"] = boundary_retention([
+            [np.mean([e["success"] for e in t["episodes"]]) for t in row["tasks"]] for row in rows])
+    write(out / "summary.json", summary)
+    return summary

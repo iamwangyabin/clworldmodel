@@ -1,0 +1,4 @@
+# From the repository root, in a dedicated virtual environment outside the checkout.
+# Editable source preserves the per-scenario conf.cfg and default.wad files.
+-e git+https://github.com/TTomilin/COOM.git@7929801176c6e2e036c7c1c7dd6ce9b84a9d1f3e#egg=COOM
+-e .[coom]

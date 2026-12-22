@@ -1,0 +1,109 @@
+# SPDX-License-Identifier: Apache-2.0
+"""Immutable experiment presets. No game or accelerator is imported by a dry run."""
+from __future__ import annotations
+
+import hashlib
+from dataclasses import asdict, dataclass
+
+
+@dataclass(frozen=True)
+class Course:
+    tasks: tuple[str, ...]
+    actions: int
+    repeat: int
+    reward_scale: tuple[float, ...]
+    episode_image_available: bool = True
+    dummy_action: int = 0
+
+
+COURSES = {
+    "coom": Course(("pitfall", "arms_dealer", "hide_and_seek", "floor_is_lava",
+                    "chainsaw", "raise_the_roof", "run_and_gun", "health_gathering"),
+                   12, 4, (1.,) * 8),
+}
+METHODS = ("dv3", "arrow")
+PROFILES = ("smoke", "verify", "pilot")
+SPLITS = ("train", "eval", "selection", "action", "compress")
+
+
+@dataclass(frozen=True)
+class Budget:
+    blocks: int
+    decisions: int
+    length: int
+    slots: int
+    wm_updates: int
+    ac_updates: int
+    batch_time: int
+    batch_size: int
+    imag_batch: int
+    horizon: int
+    eval_episodes: int
+    eval_cap: int | None
+    model_width: int
+    depth: int
+
+
+@dataclass(frozen=True)
+class Experiment:
+    suite: str
+    method: str
+    profile: str
+    seed: int
+    device: str = "cuda"
+    wm_lr: float = 1.e-4
+    ac_lr: float = 3.e-5
+
+    def __post_init__(self):
+        if self.suite not in COURSES or self.method not in METHODS:
+            raise ValueError("Unsupported suite or method")
+        if self.profile not in PROFILES or self.device not in ("cpu", "cuda"):
+            raise ValueError("Invalid profile or device")
+        if type(self.seed) is not int or not 0 <= self.seed < 2**32:
+            raise ValueError("Require a uint32 seed")
+        if self.wm_lr != 1.e-4 or self.ac_lr != 3.e-5:
+            raise ValueError("Learning rates are fixed in this protocol")
+
+    @property
+    def course(self) -> Course:
+        return COURSES[self.suite]
+
+    @property
+    def budget(self) -> Budget:
+        if self.profile != "pilot":
+            # Two collection/update cycles per task exercise the learned policy.
+            return Budget(2, 8, 8, 32, 1, 1, 4, 4, 4, 3, 1,
+                          8 if self.profile == "smoke" else None, 128, 8)
+        if self.suite == "coom":
+            return Budget(25, 8000, 64, 8192, 488, 391, 32, 16, 128, 16, 16, None, 512, 32)
+        return Budget(90, 16384, 512, 1024, 1000, 800, 32, 16, 128, 16, 16, None, 512, 32)
+
+    def seed_for(self, split: str, task: int, episode: int = 0) -> int:
+        if split not in SPLITS or not 0 <= task < len(self.course.tasks) or episode < 0:
+            raise ValueError("Invalid seed coordinates")
+        raw = f"{self.seed}/{split}/{task}/{episode}".encode("ascii")
+        return int.from_bytes(hashlib.sha256(raw).digest()[:4], "big") % 2**31
+
+    def resolved(self) -> dict:
+        b = self.budget
+        count = len(self.course.tasks)
+        pixels = 64 * 64 * 3
+        transition_bytes = pixels + 4 * (self.course.actions + 3)
+        return {
+            **asdict(self), "protocol": f"PaperSuite-v1-{self.suite}-{self.profile}",
+            "classification": "pilot" if self.profile == "pilot" else "smoke",
+            "course": asdict(self.course), "budget_per_block": asdict(b),
+            "decision_budget": b.decisions * b.blocks * count,
+            "wm_online_budget": b.wm_updates * b.blocks * count,
+            "actor_critic_budget": b.ac_updates * b.blocks * count,
+            "replay": {"transition_capacity": b.slots * b.length,
+                       "observation": "uint8 RGB CHW on CPU, uncompressed",
+                       "observation_bytes": pixels * b.slots * b.length,
+                       "tensor_bytes_with_task_ids": b.slots * (b.length * transition_bytes + 8),
+                       "selection": "50% FIFO, 50% LTDM per batch" if self.method == "arrow" else "FIFO"},
+            "seed_streams": {s: [[self.seed_for(s, i, j) for j in
+                                   range(b.eval_episodes if s in ("eval", "selection", "compress") else 1)]
+                                  for i in range(count)] for s in SPLITS},
+            "agent_receives_task_id_at_inference": False,
+            "evaluation": "deterministic, every seen task after each boundary",
+        }

@@ -17,6 +17,12 @@ method. See [Decision 0065](docs/decisions/0065-awm-autoroute-only-paper-method.
 The authoritative paper experiment backlog and progress counter is
 [the AWM-AutoRoute paper plan](docs/experiments/AWM_AUTOROUTE_PAPER_PLAN.md).
 
+The third benchmark is [COOM CO8](docs/protocols/coom_co8_rgb64_v1.md).
+The current integration provides a single-scenario RGB64 adapter and an offline
+asset check. Install `requirements/coom.txt` in a separate environment because
+COOM and Atari pin different Gymnasium versions. The eight-task training and
+evaluation schedule is pending. See the [three-benchmark feasibility review](docs/experiments/continual_world_model_baselines_20261222.md).
+
 AWM-AutoRoute accumulates learned prediction and control functionality in a
 continually trainable world model, then selects the retained route without a
 task ID at inference. Existing launcher paths, config keys, protocol IDs and

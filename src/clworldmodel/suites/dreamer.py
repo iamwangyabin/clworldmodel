@@ -1,0 +1,92 @@
+# SPDX-License-Identifier: Apache-2.0
+"""Bindings to the pinned ARROW world model, replay, and imagined actor-critic."""
+from __future__ import annotations
+
+import torch
+from torch.nn import functional as F
+
+from ac import build_actor_critic_opt, train_ac_from_wm, zh_to_ac_state
+from replay import FifoReplay, LongTermReplay, MultiTypeReplay
+from wm import WorldModel
+from .spec import Experiment
+
+
+def build_replay(spec: Experiment):
+    b = spec.budget
+    def buffer(kind, slots):
+        return kind(b.length, slots, spec.course.actions, "cpu",
+                    store_task_ids=True, observation_dtype="uint8")
+    if spec.method == "arrow":
+        return MultiTypeReplay(buffer(FifoReplay, b.slots // 2),
+                               buffer(LongTermReplay, b.slots // 2),
+                               sampling_weights=(0.5, 0.5))
+    return buffer(FifoReplay, b.slots)
+
+
+def pixels(frame, device):
+    return torch.as_tensor(frame, device=device).permute(2, 0, 1)[None].float().div_(255)
+
+
+class Dreamer:
+    def __init__(self, spec: Experiment):
+        self.spec = spec
+        b = spec.budget
+        self.device = torch.device(spec.device)
+        self.wm = WorldModel(3, (32, 32), spec.course.actions, b.model_width,
+                             b.depth, b.model_width, 2).to(self.device)
+        self.optimizer = torch.optim.Adam(self.wm.parameters(), lr=spec.wm_lr)
+        self.aco = build_actor_critic_opt(self.wm, lr=spec.ac_lr)
+        self.replay = build_replay(spec)
+
+    def begin(self, index: int):
+        self.index = index
+
+    def policy(self, stochastic: bool):
+        """Create a fresh recurrent state. No scenario identifier enters this call."""
+        z, h = self.wm.rssm.initial_state(1)
+        previous = self.spec.course.dummy_action
+        def act(frame, first):
+            nonlocal z, h, previous
+            a = F.one_hot(torch.tensor([previous], device=self.device), self.wm.a_dim).float()
+            mask = torch.tensor([[float(first)]], device=self.device)
+            _, z, h = self.wm.rssm(z, a, h, pixels(frame, self.device), mask,
+                                  stochastic=stochastic)
+            logits = self.aco.ac.actor(zh_to_ac_state(z, h)).float()
+            selected = torch.distributions.Categorical(logits=logits).sample() if stochastic else logits.argmax(-1)
+            previous = int(selected.item())
+            return previous
+        return act
+
+    def observe(self, data):
+        self.replay.add(*data, task_id=self.index)
+
+    def learn_world(self):
+        b = self.spec.budget
+        batch = self.replay.minibatch(b.batch_time, b.batch_size, mb_device=self.device)
+        loss, _ = self.wm.compute_loss(*batch)
+        self.optimizer.zero_grad(set_to_none=True)
+        loss.backward()
+        torch.nn.utils.clip_grad_norm_(self.wm.parameters(), 1000., error_if_nonfinite=True)
+        self.optimizer.step()
+        return loss.detach()
+
+    def learn(self, block: int, counts):
+        b = self.spec.budget
+        losses = [self.learn_world() for _ in range(b.wm_updates)]
+        counts["wm_online_updates"] += len(losses)
+        _, _, stats = train_ac_from_wm(
+            self.wm, self.replay, b.ac_updates, n_sync=b.imag_batch, dream_steps=b.horizon,
+            aco=self.aco, lr=self.spec.ac_lr)
+        counts["actor_updates"] += b.ac_updates
+        counts["critic_updates"] += b.ac_updates
+        counts["imagined_transitions"] += b.ac_updates * b.imag_batch * b.horizon
+        return {"world_loss": float(torch.stack(losses).mean()), "ac_loss": stats["total_loss"]}
+
+    def boundary(self, validate, counts):
+        return {}
+
+    def modules(self):
+        return {"wm": self.wm, "actor_critic": self.aco.ac}
+
+    def state(self):
+        return {name: module.state_dict() for name, module in self.modules().items()}
