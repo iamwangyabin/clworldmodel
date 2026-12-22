@@ -1,4 +1,4 @@
-# PaperSuite-v2
+# PaperSuite-v2 and PaperSuite-v3
 
 This shared single-worker protocol is an adaptation. Historical results from
 other schedules retain their separate labels. The first CO8 integration
@@ -104,3 +104,18 @@ GitHub ref, fast-forwards its dedicated checkout and runs with
 again, requires the advertised ref to equal HEAD, checks the upstream relation
 and records relay hash and age. Never create a bundle from a local-only ref.
 A relay expires after ten minutes. Repeat the GitHub fetch for another batch.
+
+## v3 CNN contract
+
+In the v2 reduced-width smoke on revision `b789a53`, all seven controls
+completed the three courses. AWM-AutoRoute failed before interaction because
+the task projector requires 4,096 features and the depth-8 CNN supplies
+1,024. These failed attempts are separate evidence. v3 sets CNN depth 32
+for every smoke and verification cell, retaining reduced MLP/GRU widths
+and short budgets. The pilot already used depth 32. No projector or vendor
+check is relaxed. The v3 matrix must be rerun on one revision.
+
+Use `python scripts/audit_paper_suite.py runs/three_benchmarks_20261222/check4`
+to verify a complete matrix of named `<suite>-<method>` directories against
+the raw ledgers. It checks eligibility, seeds, task order, training and
+evaluation budgets, method-specific extra work and raw retention.

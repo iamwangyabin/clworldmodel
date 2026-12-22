@@ -79,7 +79,7 @@ class Experiment:
         if self.profile != "pilot":
             # Two collection/update cycles per task exercise the learned policy.
             return Budget(2, 8, 8, 32, 1, 1, 4, 4, 4, 3, 1,
-                          8 if self.profile == "smoke" else None, 128, 8)
+                          8 if self.profile == "smoke" else None, 128, 32)
         if self.suite == "coom":
             return Budget(25, 8000, 64, 8192, 488, 391, 32, 16, 128, 16, 16, None, 512, 32)
         return Budget(90, 16384, 512, 1024, 1000, 800, 32, 16, 128, 16, 16, None, 512, 32)
@@ -130,7 +130,7 @@ class Experiment:
         pixels = 64 * 64 * 3
         transition_bytes = pixels + 4 * (self.course.actions + 3)
         return {
-            **asdict(self), "protocol": f"PaperSuite-v2-{self.suite}-{self.profile}",
+            **asdict(self), "protocol": f"PaperSuite-v3-{self.suite}-{self.profile}",
             "classification": "pilot" if self.profile == "pilot" else "smoke",
             "options": self.options, "course": asdict(self.course), "budget_per_block": asdict(b),
             "decision_budget": b.decisions * b.blocks * count,

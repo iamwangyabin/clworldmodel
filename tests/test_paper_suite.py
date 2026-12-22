@@ -91,6 +91,7 @@ class ScheduleTests(unittest.TestCase):
     def test_v4_and_planning_profiles(self):
         for suite in ("coom", "atari", "coinrun"):
             spec = Experiment(suite, "awm", "smoke", 31)
+            self.assertEqual(spec.budget.depth * 8 * 4 * 4, 4096)
             opt = spec.options
             self.assertEqual(opt["router_version"], 4)
             self.assertEqual(opt["current_batch_n"] + opt["memory_batch_n"], spec.budget.batch_size)
