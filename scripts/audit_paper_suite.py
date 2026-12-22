@@ -19,6 +19,30 @@ def check(condition, label):
         raise ValueError(label)
 
 
+def replay_report(rows: list, cfg: dict) -> dict:
+    """Check online storage independently of transient copies at ER boundaries."""
+    b = cfg["budget_per_block"]
+    slots = b["slots"]
+    payload = b["length"] * (3 * 64 * 64 + 4 * (3 + cfg["course"]["actions"])) + 8
+    priorities = {"awm": slots // 2, "arrow": slots // 2, "dream_rehearsal": slots}.get(cfg["method"], 0)
+    online = [r["boundary"]["replay_online"] for r in rows]
+    after = [r["boundary"]["replay_after_boundary"] for r in rows]
+    check(cfg["replay"]["tensor_bytes_with_task_ids"] == payload * slots, "Wrong replay budget")
+    for i, (start, end) in enumerate(zip(online, after)):
+        extra = cfg["options"].get("slots_per_old_task", 0) if i + 1 < len(rows) else 0
+        for record, expected in ((start, slots), (end, slots + extra)):
+            check(record["slots"] == expected and record["tensor_bytes"] == expected * payload
+                  and record["pixel_bytes"] == expected * b["length"] * 64 * 64 * 3,
+                  "Replay payload diverged")
+            check(record["priority_entries"] == priorities and
+                  record["task_index_bytes"] == record["valid_slots"] * 8, "Replay index drift")
+    return {"online_bytes": payload * slots,
+            "max_boundary_bytes": max(a["tensor_bytes"] for a in after),
+            "max_index_tensor_bytes": max(a["task_index_bytes"] for a in after),
+            "priority_entries": priorities,
+            "max_priority_entry_shallow_bytes": max(a["priority_entry_shallow_bytes"] for a in after)}
+
+
 def inspect_cell(path: Path, suite: str, method: str) -> dict:
     manifest = json.loads((path / "manifest.json").read_text())
     summary = json.loads((path / "summary.json").read_text())
@@ -82,22 +106,168 @@ def inspect_cell(path: Path, suite: str, method: str) -> dict:
     check(summary["raw"]["per_task_forgetting"] ==
           [r[i] - raw[-1][i] for i, r in enumerate(raw)], f"{path}: retention mismatch")
     return {"suite": suite, "method": method, "commit": git["commit"], "seed": cfg["seed"],
+            "replay": replay_report(rows, cfg) if "replay_online" in rows[0]["boundary"] else None,
             "counters": counters, "capped_episodes": capped, "peak_cuda_bytes": summary["peak_cuda_bytes"],
             "sha256": {name: hashlib.sha256((path / name).read_bytes()).hexdigest()
                        for name in ("manifest.json", "summary.json", "boundaries.json", "updates.jsonl")}}
 
 
+def check_live(tasks, cfg, counts):
+    episodes = []
+    for index, task in enumerate(tasks):
+        episode, = task["episodes"]
+        check(task["task"] == cfg["course"]["tasks"][index]
+              and episode["seed"] == cfg["seed_streams"]["eval"][index][0], "Wrong CO8 task or seed")
+        check(episode["terminal"] and not episode["truncated"] and not episode["capped"]
+              and math.isfinite(episode["success_metric"]) and 0 <= episode["success"] <= 1
+              and episode["raw_return"] == task["raw_mean"] and math.isfinite(task["raw_mean"]),
+              "Invalid natural CO8 episode")
+        check(0 < episode["decisions"] <= episode["raw_frames"] <= 4 * episode["decisions"],
+              "Invalid CO8 tics or actions")
+        episodes.append(episode)
+    if counts is not None:
+        for metric in ("decisions", "raw_frames"):
+            check(counts[f"eval_{metric}"] == sum(e[metric] for e in episodes), f"Wrong {metric}")
+
+
+def check_natural(root: Path, method: str, *, paired=False) -> dict:
+    run = root / f"coom-{method}"
+    reread = root / f"coom-{method}-reread"
+    source = json.loads((run / "manifest.json").read_text())
+    target = json.loads((reread / "manifest.json").read_text())
+    for record in (source, target):
+        git = record["git"]
+        check(not git["dirty"] and git["ahead"] == git["behind"] == 0, "Unsynchronized run")
+    check(source["config"] == target["config"] and source["config"]["profile"] == "verify"
+          and source["config"]["suite"] == "coom" and source["config"]["method"] == method
+          and source["adapter"] == target["adapter"], "Mismatched verification configuration")
+    check(source["git"]["commit"] == target["git"]["commit"], "Mixed evaluation revisions")
+    digest = hashlib.sha256()
+    with (run / "inference.pt").open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1048576), b""):
+            digest.update(chunk)
+    check(target["inference_sha256"] == digest.hexdigest(), "Snapshot hash mismatch")
+    stages = json.loads((run / "boundaries.json").read_text())
+    eval_rows = json.loads((reread / "evaluation.json").read_text())
+    totals = json.loads((run / "summary.json").read_text())
+    repeat = json.loads((reread / "summary.json").read_text())
+    check(totals["complete"] and repeat["complete"] and repeat["evaluation_only"], "Missing evaluation")
+    check(all(k.startswith("eval_") for k in repeat["counts"]), "Unexpected training on reread")
+    check(len(stages) == 8 and len(eval_rows) == 8 and repeat["counts"]["eval_episodes"] == 8,
+          "Incomplete CO8 reread")
+    episodes = [e for row in stages for task in row["tasks"] for e in task["episodes"]]
+    check([len(r["tasks"]) for r in stages] == list(range(1, 9)), "Wrong verification coverage")
+    check(totals["counts"]["eval_decisions"] == sum(e["decisions"] for e in episodes),
+          "Wrong verification accounting")
+    check(totals["counts"]["agent_decisions"] == 128 and
+          totals["counts"]["wm_online_updates"] == 16 and totals["counts"]["actor_updates"] == 16,
+          "Unexpected training budget on CO8 verification")
+    check(len(episodes) == 36 and all(e["terminal"] and not e["capped"]
+                                     and e["success"] is not None for e in episodes),
+          "Expected all 36 complete CO8 episodes")
+    cfg = source["config"]
+    check(cfg["device"] == "cuda" and cfg["protocol"] == "PaperSuite-v3-coom-verify"
+          and cfg["budget_per_block"]["eval_cap"] is None and target["evaluation_only"],
+          "Wrong verification profile")
+    check(not any((base / "failure.json").exists() for base in (run, reread)), "Failed run")
+    for row in stages:
+        check_live(row["tasks"], cfg, None)
+    check_live(eval_rows, cfg, repeat["counts"])
+    check(totals["counts"]["eval_episodes"] == 36 and totals["counts"]["eval_raw_frames"] ==
+          sum(e["raw_frames"] for e in episodes), "Wrong totals")
+    check(repeat["raw_means"] == [task["raw_mean"] for task in eval_rows], "Wrong reread means")
+    final = stages[-1]["tasks"]
+    differences = [{"task": a["task"], "original": a["episodes"][0], "reload": b["episodes"][0]}
+                   for a, b in zip(final, eval_rows) if a != b]
+    result = {"method": method, "commit": source["git"]["commit"], "inference_sha256": digest.hexdigest(),
+              "seed": cfg["seed"], "total_counts": totals["counts"], "reread": repeat["counts"],
+              "identical_live_episodes": len(eval_rows) - len(differences),
+              "live_differences": differences,
+              "sha256": {str(path): hashlib.sha256((root / path).read_bytes()).hexdigest()
+                         for base, name in ((run, "boundaries.json"), (reread, "evaluation.json"),
+                                            (run, "summary.json"), (reread, "summary.json"),
+                                            (run, "manifest.json"), (reread, "manifest.json"))
+                         for path in (Path(base.name) / name,)}}
+    if paired:
+        check(cfg["verify_actions_and_routes"], "Missing recorded input protocol")
+        wanted = [task["episodes"][0]["decisions"] for task in final]
+        verified = repeat["verified_decisions_per_task"]
+        check(verified == wanted, "Incomplete fixed-input policy comparison")
+        inputs = [hashlib.sha256((run / f"inputs-{i}.npz").read_bytes()).hexdigest() for i in range(8)]
+        check(inputs == totals["policy_inputs"] == repeat["policy_inputs"], "Input checksum mismatch")
+        result.update(fixed_input_decisions=verified, policy_input_sha256=inputs)
+    return result
+
+
+def inspect_diagnostic(root: Path, method: str, snapshot_sha: str) -> dict:
+    path = root / f"coom-{method}"
+    manifest = json.loads((path / "manifest.json").read_text())
+    summary = json.loads((path / "summary.json").read_text())
+    git = manifest["git"]
+    check(summary["complete"] and summary["evaluation_only"] and summary["diagnostic_only"]
+          and manifest["inference_sha256"] == snapshot_sha and manifest["config"]["diagnostic_task"] == 0
+          and not git["dirty"] and git["ahead"] == git["behind"] == 0, "Invalid diagnostic source")
+    files = sorted(path.glob("pair-*/trace-*.json"))
+    traces = [json.loads(f.read_text()) for f in files]
+    check(len(traces) == len(summary["trials"]) == summary["counts"]["eval_episodes"] == 4,
+          "Missing diagnostics")
+    for trace, trial in zip(traces, summary["trials"]):
+        episode, = trial["episodes"]
+        check(trial["task"] == "pitfall" and len(trace) == episode["decisions"]
+              and sum(r["reward"] for r in trace) == episode["raw_return"]
+              and sum(r["frames"] for r in trace) == episode["raw_frames"], "Invalid trace")
+    first = {k: next((i for i, (a, b) in enumerate(zip(*traces[:2])) if a[k] != b[k]), None)
+             for k in traces[0][0]}
+    return {"method": method, "commit": git["commit"], "first_difference_zero_based": first,
+            "returns": [t["raw_mean"] for t in summary["trials"]],
+            "sha256": [hashlib.sha256(f.read_bytes()).hexdigest() for f in files]}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path, help="Parent of <suite>-<method> run directories")
+    parser.add_argument("--natural", type=Path, help="Parent of CO8 verify and reread runs")
+    parser.add_argument("--natural-controls", type=Path, help="CO8 verification of the six additional controls")
+    parser.add_argument("--storage", type=Path, help="Additional full matrix with runtime replay measurements")
+    parser.add_argument("--paired", type=Path, help="All eight CO8 verify runs with recorded policy inputs")
+    parser.add_argument("--diagnostics", type=Path, help="Four repeated Pitfall traces per affected method")
+    parser.add_argument("--report-live-differences", action="store_true",
+                        help="Retain unequal live episodes in JSON. Fixed-input checks remain strict.")
     args = parser.parse_args()
+    if args.diagnostics and not args.natural_controls:
+        parser.error("--diagnostics requires --natural-controls")
+    if args.natural_controls and not args.natural:
+        parser.error("--natural-controls requires --natural")
     root = ROOT / args.directory
     cells = [inspect_cell(root / f"{suite}-{method}", suite, method)
              for suite in COURSES for method in METHODS]
     check(len({c["commit"] for c in cells}) == 1, "Mixed training revisions")
     check(len({c["seed"] for c in cells}) == 1, "Mixed seed set")
-    print(json.dumps({"scope": "execution smoke only", "checked": len(cells),
-                      "cells": cells}, indent=2))
+    report = {"scope": "execution smoke only", "checked": len(cells), "cells": cells}
+    if args.storage:
+        storage = [inspect_cell(ROOT / args.storage / f"{s}-{m}", s, m) for s in COURSES for m in METHODS]
+        check(len({c["commit"] for c in storage}) == 1 and all(c["replay"] is not None for c in storage),
+              "Missing replay measurements or mixed revisions")
+        check(all(c["seed"] == cells[0]["seed"] for c in storage), "Storage run seed mismatch")
+        report["storage"] = storage
+    if args.natural:
+        report["natural"] = [check_natural(ROOT / args.natural, m) for m in ("awm", "arrow")]
+    if args.natural_controls:
+        report["natural"].extend(check_natural(ROOT / args.natural_controls, m)
+                                 for m in METHODS if m not in ("awm", "arrow"))
+        check(len({c["commit"] for c in report["natural"]}) == 1, "Mixed CO8 verify revisions")
+    if args.paired:
+        report["paired"] = [check_natural(ROOT / args.paired, m, paired=True) for m in METHODS]
+        check(len({c["commit"] for c in report["paired"]}) == 1, "Mixed input verification revisions")
+    if args.diagnostics:
+        snapshots = {row["method"]: row["inference_sha256"] for row in report["natural"]}
+        report["diagnostics"] = [inspect_diagnostic(ROOT / args.diagnostics, m, snapshots[m])
+                                 for m in ("dv3", "pwm")]
+    runs = report.get("natural", []) + report.get("paired", [])
+    check(all(row["seed"] == cells[0]["seed"] for row in runs), "Verification seed mismatch")
+    print(json.dumps(report, indent=2, allow_nan=False))
+    if not args.report_live_differences and any(row["live_differences"] for row in runs):
+        raise SystemExit("Live CO8 episodes differed. See live_differences in the JSON report.")
 
 
 if __name__ == "__main__":

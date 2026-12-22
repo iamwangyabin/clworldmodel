@@ -4,8 +4,9 @@ This directory is the repository entry point for experiment evidence. It exists
 so that an important result does not have to be rediscovered from a remote
 machine, an ignored `runs/` directory, a long protocol document, or a chat.
 
-Start with:
+Start with the following records.
 
+- [Three-suite execution checks](paper_suite_smoke_20261222.md) cover eight methods, all three courses, and the separate COOM snapshot checks. These are smoke records kept outside the legacy results registry.
 - [AWM_AUTOROUTE_PAPER_PLAN.md](AWM_AUTOROUTE_PAPER_PLAN.md): the sole active
   paper experiment backlog, status matrix and progress denominator;
 - [RESULTS.md](RESULTS.md): generated human-readable run index;

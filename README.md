@@ -37,7 +37,10 @@ Choose `atari`, `coinrun` or `coom` and one of `dv3`, `er`, `ewc`, `packnet`,
 include an explicitly discrete PWM adaptation. See the
 [method review](docs/experiments/continual_world_model_baselines_20261222.md).
 Both smoke profiles run short training across every task. `verify` uses full
-evaluation episodes and stores an inference snapshot. Run from a clean
+evaluation episodes and stores an inference snapshot. Add `--check-actions`
+to both verify commands to compare every decision on identical inputs.
+The [execution record](docs/experiments/paper_suite_smoke_20261222.md)
+distinguishes that check from live simulator repeatability. Run from a clean
 pushed branch with its matching upstream. Keep the proposed longer pilot
 separate from older paper results.
 

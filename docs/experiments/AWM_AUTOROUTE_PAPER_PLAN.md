@@ -2,7 +2,7 @@
 
 **状态：当前唯一有效的论文实验总表。**  
 **方法：AWM-AutoRoute（唯一正式方法）。**  
-**更新时间：2026-09-15。**
+**范围更新于 2026-12-22。原有运行状态沿用各条记录的统计时间。**
 
 本文档同时定义实验范围、运行单元、状态和总进度。其他协议、历史运行
 记录和旧计划只提供来源与审计证据，不再各自充当待办清单。
@@ -11,8 +11,9 @@
 
 一个完整训练单元定义为：
 
-> 一个 benchmark × 一个方法/对照/消融 × 一个预声明 seed，完成全部六个
+> 一个 benchmark × 一个方法/对照/消融 × 一个预声明 seed，完成该课程的全部
 > 任务、规定更新预算和最终评估，并保存可审计 manifest 与原始逐任务指标。
+> Atari 和 CoinRun 各六个任务，COOM CO8 八个任务。
 
 状态：
 
@@ -26,7 +27,7 @@
 失败与重试全部保留，但最多计一次完成。Smoke、部分任务、旧路由、根据结果
 挑选的 seed，以及 AWM/D oracle 训练都不能冒充 AWM-AutoRoute 正式结果。
 
-## 2. 冻结的论文范围
+## 2. 论文范围（2.1–2.3 已冻结，2.4 单独跟踪）
 
 ### 2.1 主结果：30 个完整训练单元
 
@@ -122,6 +123,32 @@ Frozen S2 已于 2026-09-15 成功完成，完整结果也已全量同步；归�
 若关闭 RCC 会减少边界更新，协议必须预先规定计算匹配方式或明确标成非计算
 匹配，不能跑完后再选择解释。
 
+### 2.4 八方法、三套课程的扩展主表
+
+2026-12-22 确定下列方法和课程。各格列出同一版本完成的执行检查。
+[PaperSuite-v3](../protocols/paper_suite_v2.md) 使用六个 Atari 游戏、六个
+CoinRun 累积变体和 [COOM CO8](../protocols/coom_co8_rgb64_v1.md) 八个目标。
+[执行记录](paper_suite_smoke_20261222.md) 保留版本、失败原因、复测与原始数据复核命令。
+
+| 论文行 | 运行标识 | Atari | CoinRun | COOM CO8 |
+|---|---|---|---|---|
+| DreamerV3/FIFO | `dv3` | smoke | smoke | smoke |
+| DreamerV3 + ER | `er` | smoke | smoke | smoke |
+| DreamerV3 + EWC | `ewc` | smoke | smoke | smoke |
+| DreamerV3 + PackNet | `packnet` | smoke | smoke | smoke |
+| ARROW-50 | `arrow` | smoke | smoke | smoke |
+| Dream Rehearsal（有界回放） | `dream_rehearsal` | smoke | smoke | smoke |
+| PWM（离散规划改编） | `pwm` | smoke | smoke | smoke |
+| **AWM-AutoRoute** | `awm` | smoke | smoke | smoke |
+
+报告推理时全部隐藏真实任务编号。ER、EWC、PackNet 和 PWM 使用训练帧
+质心选择任务分支，AWM-AutoRoute 沿用 v4 两帧概率重构。须区分训练标签、
+自动路由、选模回合、额外更新、规划开销与历史存储量。
+所有 smoke 使用缩短的任务时长和缩小的网络，未参与正式统计。
+若按每格五个 seed 估算，扩展主表为 120 个完整训练单元。正式训练前还需
+冻结预算与 seed，核准适配差异。旧结果能否复用取决于可比性审计。
+原 57 个单元的历史分母保持不变。
+
 ## 3. 不增加完整训练单元的评估与图表
 
 以下工作复用已完成 checkpoint；分别跟踪完成状态，但不进入 57 个训练分母：
@@ -142,7 +169,7 @@ Oracle routing 只是相同模型的诊断读出，名称写成
 `AWM-AutoRoute (oracle-route evaluation)`，不得引入 `AWM-O` 或把 AWM
 重新包装成第二个正式方法。
 
-## 4. 当前总进度
+## 4. 原冻结范围的总进度
 
 冻结的完整训练总量：
 
@@ -202,7 +229,8 @@ Oracle routing 只是相同模型的诊断读出，名称写成
 - AWM/D 作为独立论文方法；
 - D-AutoRoute v1/v2、AWM-AutoRoute v3 和一帧路由结果；
 - 已退休的 KAN、KARROW、MoE、旧 FullBank/LoRA/REC 等方法；
-- smoke、单任务 gate、少于六任务的 partial run；
+- smoke、单任务 gate、未完成对应课程的 partial run；
+- 第 2.4 节尚未冻结运行格的 COOM 与外部基线扩展；
 - CoinRun 结构对照和 CoinRun 机制消融；
 - R2-Dreamer、Dream Rehearsal 或更多外部基线，除非在看到结果前正式修订本计划。
 

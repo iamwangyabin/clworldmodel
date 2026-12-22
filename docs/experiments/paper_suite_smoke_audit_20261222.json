@@ -1,0 +1,2591 @@
+{
+  "scope": "execution smoke only",
+  "checked": 24,
+  "cells": [
+    {
+      "suite": "atari",
+      "method": "dv3",
+      "commit": "0ab257ee7ce1a39d64dc2fab8f01778bc9205374",
+      "seed": 123456789,
+      "replay": null,
+      "counters": {
+        "agent_decisions": 96,
+        "raw_frames": 384,
+        "collected_transitions": 96,
+        "wm_online_updates": 12,
+        "actor_updates": 12,
+        "critic_updates": 12,
+        "imagined_transitions": 144,
+        "reset_frames": 81,
+        "eval_reset_frames": 249,
+        "eval_decisions": 168,
+        "eval_raw_frames": 672,
+        "eval_episodes": 21
+      },
+      "capped_episodes": 21,
+      "peak_cuda_bytes": 273802240,
+      "sha256": {
+        "manifest.json": "5e9f1b6130c46e9d6847c11615724005b97f5f9ec6848a866a9ad57359aa299b",
+        "summary.json": "3f3d3caac384fd8e40dd7ef51fdb0fb4d5b32e27b3cb8619ec85f4b0244c9472",
+        "boundaries.json": "979180fcae5b9195cdd3a0541551ef171cf262d373cbdb3e9924ff4f85c9075d",
+        "updates.jsonl": "358dacfda3f71db42329a20c94d108937a3e8d2d075c94432e8ae9bf03e915de"
+      }
+    },
+    {
+      "suite": "atari",
+      "method": "arrow",
+      "commit": "0ab257ee7ce1a39d64dc2fab8f01778bc9205374",
+      "seed": 123456789,
+      "replay": null,
+      "counters": {
+        "agent_decisions": 96,
+        "raw_frames": 384,
+        "collected_transitions": 96,
+        "wm_online_updates": 12,
+        "actor_updates": 12,
+        "critic_updates": 12,
+        "imagined_transitions": 144,
+        "reset_frames": 81,
+        "eval_reset_frames": 249,
+        "eval_decisions": 168,
+        "eval_raw_frames": 672,
+        "eval_episodes": 21
+      },
+      "capped_episodes": 21,
+      "peak_cuda_bytes": 273802240,
+      "sha256": {
+        "manifest.json": "68f0addd003f2d6e10c69a2f0a831779e40cf01b180e82353a77f4fdb434d5b7",
+        "summary.json": "3f3d3caac384fd8e40dd7ef51fdb0fb4d5b32e27b3cb8619ec85f4b0244c9472",
+        "boundaries.json": "979180fcae5b9195cdd3a0541551ef171cf262d373cbdb3e9924ff4f85c9075d",
+        "updates.jsonl": "8926bb68b078b4e2de0f21f1086914271d612184ed5725d26508ac382edfc951"
+      }
+    },
+    {
+      "suite": "atari",
+      "method": "er",
+      "commit": "0ab257ee7ce1a39d64dc2fab8f01778bc9205374",
+      "seed": 123456789,
+      "replay": null,
+      "counters": {
+        "agent_decisions": 96,
+        "raw_frames": 384,
+        "collected_transitions": 96,
+        "wm_online_updates": 12,
+        "actor_updates": 12,
+        "critic_updates": 12,
+        "imagined_transitions": 144,
+        "reset_frames": 81,
+        "eval_reset_frames": 249,
+        "eval_decisions": 168,
+        "eval_raw_frames": 672,
+        "eval_episodes": 21
+      },
+      "capped_episodes": 21,
+      "peak_cuda_bytes": 345275392,
+      "sha256": {
+        "manifest.json": "4900d0b3fcbf3e23a432355da3f32442690257244962872cbd9f6de753357ddb",
+        "summary.json": "e756ba8888bb80e023dd16496433c8c3771f41219024e7475d8252dc3fc3e883",
+        "boundaries.json": "98c85162a74a3728d3b97d9e5bdd8600a3bc46ae004afb948a69479459611aa0",
+        "updates.jsonl": "f7aab1f61b72fe8886070d1d7696105b11cc8fcd41bf94abaee84d42a65be62d"
+      }
+    },
+    {
+      "suite": "atari",
+      "method": "ewc",
+      "commit": "0ab257ee7ce1a39d64dc2fab8f01778bc9205374",
+      "seed": 123456789,
+      "replay": null,
+      "counters": {
+        "agent_decisions": 96,
+        "raw_frames": 384,
+        "collected_transitions": 96,
+        "wm_online_updates": 12,
+        "actor_updates": 12,
+        "critic_updates": 12,
+        "imagined_transitions": 144,
+        "reset_frames": 81,
+        "fisher_batches": 6,
+        "eval_reset_frames": 249,
+        "eval_decisions": 168,
+        "eval_raw_frames": 672,
+        "eval_episodes": 21
+      },
+      "capped_episodes": 21,
+      "peak_cuda_bytes": 1025700864,
+      "sha256": {
+        "manifest.json": "a3ae8b743018b8cbd464af978215565c6745c973f774355af6ccbef1d61bbe5b",
+        "summary.json": "d6da6dcdb80e564f0380907fa3d73328b9c1e53e2dc2ddbb3f2203f7d7784b1e",
+        "boundaries.json": "23e624f4cf5279869fead359dfe83c62c57307ef4373f0ceef474fe4bfa20b8b",
+        "updates.jsonl": "ee1606d45956364e58146fdd15f35f0e23e236be9953234cf4656ec21e3c676b"
+      }
+    },
+    {
+      "suite": "atari",
+      "method": "packnet",
+      "commit": "0ab257ee7ce1a39d64dc2fab8f01778bc9205374",
+      "seed": 123456789,
+      "replay": null,
+      "counters": {
+        "agent_decisions": 96,
+        "raw_frames": 384,
+        "collected_transitions": 96,
+        "wm_online_updates": 12,
+        "actor_updates": 12,
+        "critic_updates": 12,
+        "imagined_transitions": 144,
+        "reset_frames": 81,
+        "packnet_recovery_updates": 6,
+        "eval_reset_frames": 249,
+        "eval_decisions": 168,
+        "eval_raw_frames": 672,
+        "eval_episodes": 21
+      },
+      "capped_episodes": 21,
+      "peak_cuda_bytes": 372417024,
+      "sha256": {
+        "manifest.json": "1e4764a642a9e9dfa936e312beec7eb603fcb1dc8b0af14531fc1b8a917e8e41",
+        "summary.json": "a29d30b5d4b546910e27913fa881ba78727d945de0c28fd878477944c2a86ecd",
+        "boundaries.json": "d8c00fdeadaa3199e815bfd1238dcf37663c8da3aa72052976779b4cf3beb2e2",
+        "updates.jsonl": "98edc51a7e4936940ae82854053c7687e5da45345400ef5d17c760841e17696b"
+      }
+    },
+    {
+      "suite": "atari",
+      "method": "dream_rehearsal",
+      "commit": "0ab257ee7ce1a39d64dc2fab8f01778bc9205374",
+      "seed": 123456789,
+      "replay": null,
+      "counters": {
+        "agent_decisions": 96,
+        "raw_frames": 384,
+        "collected_transitions": 96,
+        "wm_online_updates": 12,
+        "actor_updates": 12,
+        "critic_updates": 12,
+        "imagined_transitions": 144,
+        "reset_frames": 81,
+        "eval_reset_frames": 249,
+        "eval_decisions": 168,
+        "eval_raw_frames": 672,
+        "eval_episodes": 21,
+        "extra_actor_updates": 15,
+        "rehearsal_trajectories": 120,
+        "rehearsal_imagined_transitions": 360
+      },
+      "capped_episodes": 21,
+      "peak_cuda_bytes": 273802240,
+      "sha256": {
+        "manifest.json": "dfce3636f0afdf48daa75718e139ed54dd143761c60ca95bea392c5e6638813e",
+        "summary.json": "343089fe8f75859b49d28f52c33f9a49128ed3e022bbdecf326dab7f29a6b77a",
+        "boundaries.json": "0d3e41618577d0b01705b153e21676b5d8233b0809ed108bab9befbce69ff229",
+        "updates.jsonl": "73124c807644aa55c185d79209b37447aa1191b1d2145a79229f95a147243f72"
+      }
+    },
+    {
+      "suite": "atari",
+      "method": "pwm",
+      "commit": "0ab257ee7ce1a39d64dc2fab8f01778bc9205374",
+      "seed": 123456789,
+      "replay": null,
+      "counters": {
+        "agent_decisions": 96,
+        "raw_frames": 384,
+        "collected_transitions": 96,
+        "wm_online_updates": 12,
+        "critic_updates": 12,
+        "actor_updates": 12,
+        "planning_transitions": 9216,
+        "reset_frames": 81,
+        "eval_reset_frames": 249,
+        "eval_decisions": 168,
+        "eval_raw_frames": 672,
+        "eval_episodes": 21
+      },
+      "capped_episodes": 21,
+      "peak_cuda_bytes": 45433344,
+      "sha256": {
+        "manifest.json": "dd82e79483221fbb92674e179610abf9ddab196e60c14547dde8045ac2512069",
+        "summary.json": "f88c61c67ee9bff0112075fccf2e4878ada0c29001fcd4da5d39604da25df821",
+        "boundaries.json": "67cc00a692764f4988b7268212dd10f7de49b7e36b49f0c089f3cb9637b9ee22",
+        "updates.jsonl": "9f050ff358f8985775b4aa4cd87eaf8f29c684482695180dd4191e346ef00e77"
+      }
+    },
+    {
+      "suite": "atari",
+      "method": "awm",
+      "commit": "0ab257ee7ce1a39d64dc2fab8f01778bc9205374",
+      "seed": 123456789,
+      "replay": null,
+      "counters": {
+        "agent_decisions": 96,
+        "raw_frames": 384,
+        "collected_transitions": 96,
+        "wm_online_updates": 12,
+        "actor_updates": 12,
+        "critic_updates": 12,
+        "imagined_transitions": 144,
+        "reset_frames": 81,
+        "selection_reset_frames": 862,
+        "selection_decisions": 336,
+        "selection_raw_frames": 1344,
+        "selection_episodes": 42,
+        "awm_consolidation_updates": 6,
+        "compress_reset_frames": 425,
+        "compress_decisions": 240,
+        "compress_raw_frames": 960,
+        "compress_episodes": 30,
+        "awm_compression_updates": 24,
+        "eval_reset_frames": 249,
+        "eval_decisions": 168,
+        "eval_raw_frames": 672,
+        "eval_episodes": 21
+      },
+      "capped_episodes": 21,
+      "peak_cuda_bytes": 607265792,
+      "sha256": {
+        "manifest.json": "d2017ad1ad343a3d1301d5ebc25136876b76653b2cba71c60c24c294c08d40b5",
+        "summary.json": "0c0a9f2b0cc6d7c5e613ad524112e70eb88a1e35866b462b297cf971b7e98241",
+        "boundaries.json": "12cc08aa12044ca7e59ccf107b1f5e3997ebe1a9c72c8086724d5e10d5fd3cd0",
+        "updates.jsonl": "2c35f55713359e67b5692faa683706bfb240d088b615e4bfcc583d4555f8de35"
+      }
+    },
+    {
+      "suite": "coinrun",
+      "method": "dv3",
+      "commit": "0ab257ee7ce1a39d64dc2fab8f01778bc9205374",
+      "seed": 123456789,
+      "replay": null,
+      "counters": {
+        "agent_decisions": 96,
+        "raw_frames": 96,
+        "collected_transitions": 96,
+        "wm_online_updates": 12,
+        "actor_updates": 12,
+        "critic_updates": 12,
+        "imagined_transitions": 144,
+        "reset_frames": 0,
+        "eval_reset_frames": 0,
+        "eval_decisions": 168,
+        "eval_raw_frames": 168,
+        "eval_episodes": 21
+      },
+      "capped_episodes": 21,
+      "peak_cuda_bytes": 273769472,
+      "sha256": {
+        "manifest.json": "72f9b7409091eb6589e664334afae01c9fea4549e89b957716da12270d0d6c15",
+        "summary.json": "a0da5d4d946d34c1be1b2f0b0ebf3cf895de74feed87ab996ecd701826f3e742",
+        "boundaries.json": "1ea28d6551c31a188642efe819fe011ccae683bfad13ff30b562dfdbf7b1c72e",
+        "updates.jsonl": "60745ba7b996ad61762df56ca8532176bfd35e7de5ce26ba71ddfec6f71a537d"
+      }
+    },
+    {
+      "suite": "coinrun",
+      "method": "arrow",
+      "commit": "0ab257ee7ce1a39d64dc2fab8f01778bc9205374",
+      "seed": 123456789,
+      "replay": null,
+      "counters": {
+        "agent_decisions": 96,
+        "raw_frames": 96,
+        "collected_transitions": 96,
+        "wm_online_updates": 12,
+        "actor_updates": 12,
+        "critic_updates": 12,
+        "imagined_transitions": 144,
+        "reset_frames": 0,
+        "eval_reset_frames": 0,
+        "eval_decisions": 168,
+        "eval_raw_frames": 168,
+        "eval_episodes": 21
+      },
+      "capped_episodes": 21,
+      "peak_cuda_bytes": 273769472,
+      "sha256": {
+        "manifest.json": "56fc88f27911035981cc302edb87d593a7efb30dbfa1bffd73bc8e55efbbf649",
+        "summary.json": "a0da5d4d946d34c1be1b2f0b0ebf3cf895de74feed87ab996ecd701826f3e742",
+        "boundaries.json": "1ea28d6551c31a188642efe819fe011ccae683bfad13ff30b562dfdbf7b1c72e",
+        "updates.jsonl": "0c76f8a4598815fc9a3ce8867a3d69ae53b7369ab1ae9ff808c40231ea376ee3"
+      }
+    },
+    {
+      "suite": "coinrun",
+      "method": "er",
+      "commit": "0ab257ee7ce1a39d64dc2fab8f01778bc9205374",
+      "seed": 123456789,
+      "replay": null,
+      "counters": {
+        "agent_decisions": 96,
+        "raw_frames": 96,
+        "collected_transitions": 96,
+        "wm_online_updates": 12,
+        "actor_updates": 12,
+        "critic_updates": 12,
+        "imagined_transitions": 144,
+        "reset_frames": 0,
+        "eval_reset_frames": 0,
+        "eval_decisions": 168,
+        "eval_raw_frames": 168,
+        "eval_episodes": 21
+      },
+      "capped_episodes": 21,
+      "peak_cuda_bytes": 345205760,
+      "sha256": {
+        "manifest.json": "a691950c7c0630adb16cb28d8241cd27affe691529493637556e145522a900c0",
+        "summary.json": "4ddedd3b679a67910e6c557b717ab709f96f8f5f28ef3d7af8e901b7d3bf5793",
+        "boundaries.json": "33255be420a16e569ffe7aa614b2746db73b5fce45fb1bf031a3c3508363fe3e",
+        "updates.jsonl": "96bed9e6ec623b43ccc3b8a0a8157a33b85cbb89f3e17a81b8d9c2cf1f5f7dde"
+      }
+    },
+    {
+      "suite": "coinrun",
+      "method": "ewc",
+      "commit": "0ab257ee7ce1a39d64dc2fab8f01778bc9205374",
+      "seed": 123456789,
+      "replay": null,
+      "counters": {
+        "agent_decisions": 96,
+        "raw_frames": 96,
+        "collected_transitions": 96,
+        "wm_online_updates": 12,
+        "actor_updates": 12,
+        "critic_updates": 12,
+        "imagined_transitions": 144,
+        "reset_frames": 0,
+        "fisher_batches": 6,
+        "eval_reset_frames": 0,
+        "eval_decisions": 168,
+        "eval_raw_frames": 168,
+        "eval_episodes": 21
+      },
+      "capped_episodes": 21,
+      "peak_cuda_bytes": 1025589760,
+      "sha256": {
+        "manifest.json": "6b18e331c0dc978cb2e1bc97aae6ed3221d9a2802f648d6ebb16829dc4cfa652",
+        "summary.json": "456087c2019e68b8515f56bfc30f067d28fb347aa8f9e02a42117960d4371e2f",
+        "boundaries.json": "612a043acd587e886a2bdabf950f6f32d5d6840da592ed3ac8db047b359b8c7a",
+        "updates.jsonl": "420e7b502455961fa29e25f05bbc9da80b6f72318b8e72cc119e49a01a7c1684"
+      }
+    },
+    {
+      "suite": "coinrun",
+      "method": "packnet",
+      "commit": "0ab257ee7ce1a39d64dc2fab8f01778bc9205374",
+      "seed": 123456789,
+      "replay": null,
+      "counters": {
+        "agent_decisions": 96,
+        "raw_frames": 96,
+        "collected_transitions": 96,
+        "wm_online_updates": 12,
+        "actor_updates": 12,
+        "critic_updates": 12,
+        "imagined_transitions": 144,
+        "reset_frames": 0,
+        "packnet_recovery_updates": 6,
+        "eval_reset_frames": 0,
+        "eval_decisions": 168,
+        "eval_raw_frames": 168,
+        "eval_episodes": 21
+      },
+      "capped_episodes": 21,
+      "peak_cuda_bytes": 372315648,
+      "sha256": {
+        "manifest.json": "f3dbfaa077531f48f61896c7dabaca4f059ff236f7d105d5602c8e321343ca3e",
+        "summary.json": "7fb0041944625b528bb5a1d4aadcbfae3f9c7930a8e02197ba88d14d0c99d841",
+        "boundaries.json": "ff95431c2df7218044f69d68d5e7a160800466d06978e1f912d8600197180fa1",
+        "updates.jsonl": "c51180997f5a29b2c1943c406988ea44d639648c10a7cc57f377139fc87cf69b"
+      }
+    },
+    {
+      "suite": "coinrun",
+      "method": "dream_rehearsal",
+      "commit": "0ab257ee7ce1a39d64dc2fab8f01778bc9205374",
+      "seed": 123456789,
+      "replay": null,
+      "counters": {
+        "agent_decisions": 96,
+        "raw_frames": 96,
+        "collected_transitions": 96,
+        "wm_online_updates": 12,
+        "actor_updates": 12,
+        "critic_updates": 12,
+        "imagined_transitions": 144,
+        "reset_frames": 0,
+        "eval_reset_frames": 0,
+        "eval_decisions": 168,
+        "eval_raw_frames": 168,
+        "eval_episodes": 21,
+        "extra_actor_updates": 15,
+        "rehearsal_trajectories": 120,
+        "rehearsal_imagined_transitions": 360
+      },
+      "capped_episodes": 21,
+      "peak_cuda_bytes": 273769472,
+      "sha256": {
+        "manifest.json": "664d2ca198f629f6bf822d9c79e57520a489b0fecef094e48246b58c4a913cb6",
+        "summary.json": "ab70d8b34f5b2e366f3fe8a0b90f5c07c123af54cd73a292528b26f608f222f6",
+        "boundaries.json": "1366fb2955dbd3e7ab881dc3eacdb4a8b038f0deb89e12abe44ec067ec9f6fd1",
+        "updates.jsonl": "50afb1b484aabcc87a9278f9a231b8460d09c41c735039758322aad398d553a5"
+      }
+    },
+    {
+      "suite": "coinrun",
+      "method": "pwm",
+      "commit": "0ab257ee7ce1a39d64dc2fab8f01778bc9205374",
+      "seed": 123456789,
+      "replay": null,
+      "counters": {
+        "agent_decisions": 96,
+        "raw_frames": 96,
+        "collected_transitions": 96,
+        "wm_online_updates": 12,
+        "critic_updates": 12,
+        "actor_updates": 12,
+        "planning_transitions": 9216,
+        "reset_frames": 0,
+        "eval_reset_frames": 0,
+        "eval_decisions": 168,
+        "eval_raw_frames": 168,
+        "eval_episodes": 21
+      },
+      "capped_episodes": 21,
+      "peak_cuda_bytes": 45374464,
+      "sha256": {
+        "manifest.json": "1219fd8b8a72193f8a39836ec7969d69797fc2d7842576a095c0d256d431c03b",
+        "summary.json": "cc59ae68c0c79ca5c719ab5815280867087f5e764605cf927de82b5d8c34062e",
+        "boundaries.json": "420400516d410da0c93247d858cc18c120a52ca5e28c3526ea43d3c28777b39d",
+        "updates.jsonl": "27627d4d06d219c6711d1940c2cab804b329f00ffb9a23c954e5fa15b3285f41"
+      }
+    },
+    {
+      "suite": "coinrun",
+      "method": "awm",
+      "commit": "0ab257ee7ce1a39d64dc2fab8f01778bc9205374",
+      "seed": 123456789,
+      "replay": null,
+      "counters": {
+        "agent_decisions": 96,
+        "raw_frames": 96,
+        "collected_transitions": 96,
+        "wm_online_updates": 12,
+        "actor_updates": 12,
+        "critic_updates": 12,
+        "imagined_transitions": 144,
+        "reset_frames": 0,
+        "selection_reset_frames": 0,
+        "selection_decisions": 336,
+        "selection_raw_frames": 336,
+        "selection_episodes": 42,
+        "awm_consolidation_updates": 6,
+        "compress_reset_frames": 0,
+        "compress_decisions": 240,
+        "compress_raw_frames": 240,
+        "compress_episodes": 30,
+        "awm_compression_updates": 24,
+        "eval_reset_frames": 0,
+        "eval_decisions": 168,
+        "eval_raw_frames": 168,
+        "eval_episodes": 21
+      },
+      "capped_episodes": 21,
+      "peak_cuda_bytes": 607145472,
+      "sha256": {
+        "manifest.json": "2ed01a1dd9be1ea4eba8446f48d715308581a2aed1d26a848664ab8204c5aad9",
+        "summary.json": "44823a8680ed0b67c02d0d25f0f8a3a959bba6357ba22911849b24c576fe5808",
+        "boundaries.json": "efce68be49281ffbf86bb5b510ce99cef5d29a588b7d145b41dab3e09c8594be",
+        "updates.jsonl": "9eec70b734fbe21cf1a5842fbf98b4f4653e35f9c95eb8b6d6eefb746ea90f82"
+      }
+    },
+    {
+      "suite": "coom",
+      "method": "dv3",
+      "commit": "0ab257ee7ce1a39d64dc2fab8f01778bc9205374",
+      "seed": 123456789,
+      "replay": null,
+      "counters": {
+        "agent_decisions": 128,
+        "raw_frames": 512,
+        "collected_transitions": 128,
+        "wm_online_updates": 16,
+        "actor_updates": 16,
+        "critic_updates": 16,
+        "imagined_transitions": 192,
+        "reset_frames": 0,
+        "eval_reset_frames": 0,
+        "eval_decisions": 288,
+        "eval_raw_frames": 1152,
+        "eval_episodes": 36
+      },
+      "capped_episodes": 36,
+      "peak_cuda_bytes": 273737216,
+      "sha256": {
+        "manifest.json": "7d29956cd4650e4b964d2a46d2284e959669f5a4ef9d5440064e649587a8fcaf",
+        "summary.json": "1064a3260022f177bec943c8aed2c140dafec24126895b43e3243b0e7f90a88c",
+        "boundaries.json": "69e7eec6a15b1f120b5913af0e015ad9df1bd4452017678741c1f4dcb6dc7887",
+        "updates.jsonl": "9bfc302acb67b4b588cd958eb5bd96fcce93f4f5b4ab2b28ca0912a2ff3021e8"
+      }
+    },
+    {
+      "suite": "coom",
+      "method": "arrow",
+      "commit": "0ab257ee7ce1a39d64dc2fab8f01778bc9205374",
+      "seed": 123456789,
+      "replay": null,
+      "counters": {
+        "agent_decisions": 128,
+        "raw_frames": 512,
+        "collected_transitions": 128,
+        "wm_online_updates": 16,
+        "actor_updates": 16,
+        "critic_updates": 16,
+        "imagined_transitions": 192,
+        "reset_frames": 0,
+        "eval_reset_frames": 0,
+        "eval_decisions": 288,
+        "eval_raw_frames": 1152,
+        "eval_episodes": 36
+      },
+      "capped_episodes": 36,
+      "peak_cuda_bytes": 273737216,
+      "sha256": {
+        "manifest.json": "a89f773d8b8bbc4952710d95e875eb486c46c93286d0e1bde61feafa8b87e3ca",
+        "summary.json": "cf716dfddfc8af28d184c87fa20dc9f6c59e9410dd34c8036d880de1da774b52",
+        "boundaries.json": "710e5df1d0692448bdc8c922db2fae558b4b1494abc91bf6c603777051ef476f",
+        "updates.jsonl": "d18c3a198383a19d455fa703694788745b52708d0d8f5d00af0beac1ee231fb7"
+      }
+    },
+    {
+      "suite": "coom",
+      "method": "er",
+      "commit": "0ab257ee7ce1a39d64dc2fab8f01778bc9205374",
+      "seed": 123456789,
+      "replay": null,
+      "counters": {
+        "agent_decisions": 128,
+        "raw_frames": 512,
+        "collected_transitions": 128,
+        "wm_online_updates": 16,
+        "actor_updates": 16,
+        "critic_updates": 16,
+        "imagined_transitions": 192,
+        "reset_frames": 0,
+        "eval_reset_frames": 0,
+        "eval_decisions": 288,
+        "eval_raw_frames": 1152,
+        "eval_episodes": 36
+      },
+      "capped_episodes": 36,
+      "peak_cuda_bytes": 371997184,
+      "sha256": {
+        "manifest.json": "05c3bfa8251f23ac214f92d6530443d7e3a32d3a190bdc5a51d64f260bebf3fa",
+        "summary.json": "442b15b5ffdd38ce9c7b8b925f1475e57cd00fbd9a9e8cfdcd27122182e8601f",
+        "boundaries.json": "f41762fa6af3c35d789b6852ca5beeb3bee264003a1ce836917b455319141ad0",
+        "updates.jsonl": "c495d3a325fc47797d6c98760de546f78576f067971e974680241fdea5b7dbbb"
+      }
+    },
+    {
+      "suite": "coom",
+      "method": "ewc",
+      "commit": "0ab257ee7ce1a39d64dc2fab8f01778bc9205374",
+      "seed": 123456789,
+      "replay": null,
+      "counters": {
+        "agent_decisions": 128,
+        "raw_frames": 512,
+        "collected_transitions": 128,
+        "wm_online_updates": 16,
+        "actor_updates": 16,
+        "critic_updates": 16,
+        "imagined_transitions": 192,
+        "reset_frames": 0,
+        "fisher_batches": 8,
+        "eval_reset_frames": 0,
+        "eval_decisions": 288,
+        "eval_raw_frames": 1152,
+        "eval_episodes": 36
+      },
+      "capped_episodes": 36,
+      "peak_cuda_bytes": 1317832192,
+      "sha256": {
+        "manifest.json": "b56fc84bd54a9e615bcc4f8270d8414090ec28a8449e54fb005033c2233c4bac",
+        "summary.json": "8b9d5a9d3a830b805e4c8c15ec312340d317a82557a4d8ec054024cffdb8e2ae",
+        "boundaries.json": "b53dd7ab590bc308ed5517152bbc4474e0941a5790b8ebfac273319067a7faf4",
+        "updates.jsonl": "b24fb3730d4d300ac7be9a102d01b4f79d1a482c7f1fa4ac0aa5237a3426e352"
+      }
+    },
+    {
+      "suite": "coom",
+      "method": "packnet",
+      "commit": "0ab257ee7ce1a39d64dc2fab8f01778bc9205374",
+      "seed": 123456789,
+      "replay": null,
+      "counters": {
+        "agent_decisions": 128,
+        "raw_frames": 512,
+        "collected_transitions": 128,
+        "wm_online_updates": 16,
+        "actor_updates": 16,
+        "critic_updates": 16,
+        "imagined_transitions": 192,
+        "reset_frames": 0,
+        "packnet_recovery_updates": 8,
+        "eval_reset_frames": 0,
+        "eval_decisions": 288,
+        "eval_raw_frames": 1152,
+        "eval_episodes": 36
+      },
+      "capped_episodes": 36,
+      "peak_cuda_bytes": 399139840,
+      "sha256": {
+        "manifest.json": "94db4452cc6ce2347ca1a4429bfbbf72fbfcbff6160fb7ca506cd92e5bd2390a",
+        "summary.json": "c2c097e1d7d494b94c669c9828c073ff97d6bce69d857896067db4d90874e612",
+        "boundaries.json": "8de8d38fd08a4ca7a2e1b45ffb14f267141a45d040a014930228500aa9dc4cf3",
+        "updates.jsonl": "8fce82d6dfea5e2e6d6411e2fcb4c48b487655042a9a4dd296fa758559a77445"
+      }
+    },
+    {
+      "suite": "coom",
+      "method": "dream_rehearsal",
+      "commit": "0ab257ee7ce1a39d64dc2fab8f01778bc9205374",
+      "seed": 123456789,
+      "replay": null,
+      "counters": {
+        "agent_decisions": 128,
+        "raw_frames": 512,
+        "collected_transitions": 128,
+        "wm_online_updates": 16,
+        "actor_updates": 16,
+        "critic_updates": 16,
+        "imagined_transitions": 192,
+        "reset_frames": 0,
+        "eval_reset_frames": 0,
+        "eval_decisions": 288,
+        "eval_raw_frames": 1152,
+        "eval_episodes": 36,
+        "extra_actor_updates": 28,
+        "rehearsal_trajectories": 224,
+        "rehearsal_imagined_transitions": 672
+      },
+      "capped_episodes": 36,
+      "peak_cuda_bytes": 273737216,
+      "sha256": {
+        "manifest.json": "38ae9ad6f2d47556411d860cf9b5979a26506bdbbad3dc9ac95459e4a0bddcc7",
+        "summary.json": "db1bd309f3694fc423cd18756350a75fc86ccb86d7330e84f223361f2c265a17",
+        "boundaries.json": "acfe8d1601129a5b05cd1c9b0e54f483e44d9ca02d5156d688f3a91ff7ab8010",
+        "updates.jsonl": "913fa77f7ccce0d1d7c0505d94dec31d7e772e700088db9117ab8a7e4ba6f971"
+      }
+    },
+    {
+      "suite": "coom",
+      "method": "pwm",
+      "commit": "0ab257ee7ce1a39d64dc2fab8f01778bc9205374",
+      "seed": 123456789,
+      "replay": null,
+      "counters": {
+        "agent_decisions": 128,
+        "raw_frames": 512,
+        "collected_transitions": 128,
+        "wm_online_updates": 16,
+        "critic_updates": 16,
+        "actor_updates": 16,
+        "planning_transitions": 12288,
+        "reset_frames": 0,
+        "eval_reset_frames": 0,
+        "eval_decisions": 288,
+        "eval_raw_frames": 1152,
+        "eval_episodes": 36
+      },
+      "capped_episodes": 36,
+      "peak_cuda_bytes": 46347264,
+      "sha256": {
+        "manifest.json": "73cd11a366dbcd7a81b7a195a75672a292510d357e6170aaf8975c9f8cdd5d7c",
+        "summary.json": "ae8e4a4a130568590d2d57a64cf33c8ad2079fa5a13338e704fc69c96e698eae",
+        "boundaries.json": "4e8c32c50078ce153606ecd4aaf124831fde50437cadf5e222a7eb7034cf4b10",
+        "updates.jsonl": "1f4f63a194d4d00d59ead5f6ae32c122691c7a5c9a8e4e0777b53fb69cf32aa0"
+      }
+    },
+    {
+      "suite": "coom",
+      "method": "awm",
+      "commit": "0ab257ee7ce1a39d64dc2fab8f01778bc9205374",
+      "seed": 123456789,
+      "replay": null,
+      "counters": {
+        "agent_decisions": 128,
+        "raw_frames": 512,
+        "collected_transitions": 128,
+        "wm_online_updates": 16,
+        "actor_updates": 16,
+        "critic_updates": 16,
+        "imagined_transitions": 192,
+        "reset_frames": 0,
+        "selection_reset_frames": 0,
+        "selection_decisions": 576,
+        "selection_raw_frames": 2304,
+        "selection_episodes": 72,
+        "awm_consolidation_updates": 8,
+        "compress_reset_frames": 0,
+        "compress_decisions": 320,
+        "compress_raw_frames": 1280,
+        "compress_episodes": 40,
+        "awm_compression_updates": 32,
+        "eval_reset_frames": 0,
+        "eval_decisions": 288,
+        "eval_raw_frames": 1152,
+        "eval_episodes": 36
+      },
+      "capped_episodes": 36,
+      "peak_cuda_bytes": 638266368,
+      "sha256": {
+        "manifest.json": "17271fad346f1c3a236420fc4bb748012ac359c9e4ce320958713dd28adf5f75",
+        "summary.json": "7254b176015ec14d16a65cac2490e3d54655f8bcdf404f639ce6189420f2c022",
+        "boundaries.json": "95bd58810c6a03d028f26d1acec3a624850bdbbf5f23016e151e55de422408a1",
+        "updates.jsonl": "775ba1fb79e891c8b157b3d0f93367dbe31b15bda050bcfad396b555764aa40a"
+      }
+    }
+  ],
+  "storage": [
+    {
+      "suite": "atari",
+      "method": "dv3",
+      "commit": "0906c191e677163cb173f2925ece7ef53f546a8d",
+      "seed": 123456789,
+      "replay": {
+        "online_bytes": 3167488,
+        "max_boundary_bytes": 3167488,
+        "max_index_tensor_bytes": 96,
+        "priority_entries": 0,
+        "max_priority_entry_shallow_bytes": 0
+      },
+      "counters": {
+        "agent_decisions": 96,
+        "raw_frames": 384,
+        "collected_transitions": 96,
+        "wm_online_updates": 12,
+        "actor_updates": 12,
+        "critic_updates": 12,
+        "imagined_transitions": 144,
+        "reset_frames": 81,
+        "eval_reset_frames": 249,
+        "eval_decisions": 168,
+        "eval_raw_frames": 672,
+        "eval_episodes": 21
+      },
+      "capped_episodes": 21,
+      "peak_cuda_bytes": 273802240,
+      "sha256": {
+        "manifest.json": "8d94657174264f726a987ec9530456ea9c44dcab35aa260dbb9398eae03d1446",
+        "summary.json": "3f3d3caac384fd8e40dd7ef51fdb0fb4d5b32e27b3cb8619ec85f4b0244c9472",
+        "boundaries.json": "586fdaed4d419f3736bd38592721af82b65984352c145d232fd4a60e447d4366",
+        "updates.jsonl": "72ce9d46cb5815f466fa4c4ff718fcc965e53f8acc6669234b21dabe0ea56f7c"
+      }
+    },
+    {
+      "suite": "atari",
+      "method": "arrow",
+      "commit": "0906c191e677163cb173f2925ece7ef53f546a8d",
+      "seed": 123456789,
+      "replay": {
+        "online_bytes": 3167488,
+        "max_boundary_bytes": 3167488,
+        "max_index_tensor_bytes": 192,
+        "priority_entries": 16,
+        "max_priority_entry_shallow_bytes": 1724
+      },
+      "counters": {
+        "agent_decisions": 96,
+        "raw_frames": 384,
+        "collected_transitions": 96,
+        "wm_online_updates": 12,
+        "actor_updates": 12,
+        "critic_updates": 12,
+        "imagined_transitions": 144,
+        "reset_frames": 81,
+        "eval_reset_frames": 249,
+        "eval_decisions": 168,
+        "eval_raw_frames": 672,
+        "eval_episodes": 21
+      },
+      "capped_episodes": 21,
+      "peak_cuda_bytes": 273802240,
+      "sha256": {
+        "manifest.json": "2fac92f677b48f2ee29d16e1ab774693170b6cfc92a394c92137c4cb998b72dd",
+        "summary.json": "3f3d3caac384fd8e40dd7ef51fdb0fb4d5b32e27b3cb8619ec85f4b0244c9472",
+        "boundaries.json": "f5a217b5e3eed62f0abe2c3dc681789f43d2e685baeecb1bdb8696d2c2862efd",
+        "updates.jsonl": "94c9985bb2d57396d17fc55a6ea65e14559feafe1f96398181e2e2c36da54134"
+      }
+    },
+    {
+      "suite": "atari",
+      "method": "er",
+      "commit": "0906c191e677163cb173f2925ece7ef53f546a8d",
+      "seed": 123456789,
+      "replay": {
+        "online_bytes": 3167488,
+        "max_boundary_bytes": 3266472,
+        "max_index_tensor_bytes": 56,
+        "priority_entries": 0,
+        "max_priority_entry_shallow_bytes": 0
+      },
+      "counters": {
+        "agent_decisions": 96,
+        "raw_frames": 384,
+        "collected_transitions": 96,
+        "wm_online_updates": 12,
+        "actor_updates": 12,
+        "critic_updates": 12,
+        "imagined_transitions": 144,
+        "reset_frames": 81,
+        "eval_reset_frames": 249,
+        "eval_decisions": 168,
+        "eval_raw_frames": 672,
+        "eval_episodes": 21
+      },
+      "capped_episodes": 21,
+      "peak_cuda_bytes": 345275392,
+      "sha256": {
+        "manifest.json": "6532c291beb209875d235b8ecce3db942eae0ea75bd0a361b26f8f3870c0a152",
+        "summary.json": "e756ba8888bb80e023dd16496433c8c3771f41219024e7475d8252dc3fc3e883",
+        "boundaries.json": "c804854227cbe1e137f881b404e1ca26dff4c5e9117ad62be7fe708c4035505b",
+        "updates.jsonl": "44b18e02888e705ca2a57ede6cf8a321fc67d01edeb660af8f856bbb98e98a28"
+      }
+    },
+    {
+      "suite": "atari",
+      "method": "ewc",
+      "commit": "0906c191e677163cb173f2925ece7ef53f546a8d",
+      "seed": 123456789,
+      "replay": {
+        "online_bytes": 3167488,
+        "max_boundary_bytes": 3167488,
+        "max_index_tensor_bytes": 16,
+        "priority_entries": 0,
+        "max_priority_entry_shallow_bytes": 0
+      },
+      "counters": {
+        "agent_decisions": 96,
+        "raw_frames": 384,
+        "collected_transitions": 96,
+        "wm_online_updates": 12,
+        "actor_updates": 12,
+        "critic_updates": 12,
+        "imagined_transitions": 144,
+        "reset_frames": 81,
+        "fisher_batches": 6,
+        "eval_reset_frames": 249,
+        "eval_decisions": 168,
+        "eval_raw_frames": 672,
+        "eval_episodes": 21
+      },
+      "capped_episodes": 21,
+      "peak_cuda_bytes": 1025700864,
+      "sha256": {
+        "manifest.json": "6a21819fa5ccf3b89a3d2aac41670fd50e41df4607007cbba6b985b5bec15faf",
+        "summary.json": "d6da6dcdb80e564f0380907fa3d73328b9c1e53e2dc2ddbb3f2203f7d7784b1e",
+        "boundaries.json": "b76a3ee16f6aea33ff2a0f19c7b60f4cf5a8a82197212e43b2d09dfd55431aa1",
+        "updates.jsonl": "7a0ec172cac836ee7c0f7ae5001c0c7a23d4cc1a1856b5a8b166536a07cf8906"
+      }
+    },
+    {
+      "suite": "atari",
+      "method": "packnet",
+      "commit": "0906c191e677163cb173f2925ece7ef53f546a8d",
+      "seed": 123456789,
+      "replay": {
+        "online_bytes": 3167488,
+        "max_boundary_bytes": 3167488,
+        "max_index_tensor_bytes": 16,
+        "priority_entries": 0,
+        "max_priority_entry_shallow_bytes": 0
+      },
+      "counters": {
+        "agent_decisions": 96,
+        "raw_frames": 384,
+        "collected_transitions": 96,
+        "wm_online_updates": 12,
+        "actor_updates": 12,
+        "critic_updates": 12,
+        "imagined_transitions": 144,
+        "reset_frames": 81,
+        "packnet_recovery_updates": 6,
+        "eval_reset_frames": 249,
+        "eval_decisions": 168,
+        "eval_raw_frames": 672,
+        "eval_episodes": 21
+      },
+      "capped_episodes": 21,
+      "peak_cuda_bytes": 372417024,
+      "sha256": {
+        "manifest.json": "60371b5ff5e0f0df752c56c5f55a66acf9dba96eca6ddf1a9b72d50e81fa1725",
+        "summary.json": "a29d30b5d4b546910e27913fa881ba78727d945de0c28fd878477944c2a86ecd",
+        "boundaries.json": "1b802e44574882097eb469c15b027480fe86f8c7a9da19bc467045a390b583a5",
+        "updates.jsonl": "183e8537180724fa4ddea9f4197d2121b6208a4ce8ae20821750e31d6034e9d2"
+      }
+    },
+    {
+      "suite": "atari",
+      "method": "dream_rehearsal",
+      "commit": "0906c191e677163cb173f2925ece7ef53f546a8d",
+      "seed": 123456789,
+      "replay": {
+        "online_bytes": 3167488,
+        "max_boundary_bytes": 3167488,
+        "max_index_tensor_bytes": 96,
+        "priority_entries": 32,
+        "max_priority_entry_shallow_bytes": 3452
+      },
+      "counters": {
+        "agent_decisions": 96,
+        "raw_frames": 384,
+        "collected_transitions": 96,
+        "wm_online_updates": 12,
+        "actor_updates": 12,
+        "critic_updates": 12,
+        "imagined_transitions": 144,
+        "reset_frames": 81,
+        "eval_reset_frames": 249,
+        "eval_decisions": 168,
+        "eval_raw_frames": 672,
+        "eval_episodes": 21,
+        "extra_actor_updates": 15,
+        "rehearsal_trajectories": 120,
+        "rehearsal_imagined_transitions": 360
+      },
+      "capped_episodes": 21,
+      "peak_cuda_bytes": 273802240,
+      "sha256": {
+        "manifest.json": "62949ae14a07482f54b1d890ccd0e1f823367a638a353bb26f1de4557c236bd4",
+        "summary.json": "343089fe8f75859b49d28f52c33f9a49128ed3e022bbdecf326dab7f29a6b77a",
+        "boundaries.json": "b46d2e38ab7b78397938292f45c1b0ef43aa652cbc6457b1c717e60962de8f99",
+        "updates.jsonl": "87c120684ef3e5580736854959338f2f295c3252ca0c8f1ff9b27f416d2809d3"
+      }
+    },
+    {
+      "suite": "atari",
+      "method": "pwm",
+      "commit": "0906c191e677163cb173f2925ece7ef53f546a8d",
+      "seed": 123456789,
+      "replay": {
+        "online_bytes": 3167488,
+        "max_boundary_bytes": 3167488,
+        "max_index_tensor_bytes": 16,
+        "priority_entries": 0,
+        "max_priority_entry_shallow_bytes": 0
+      },
+      "counters": {
+        "agent_decisions": 96,
+        "raw_frames": 384,
+        "collected_transitions": 96,
+        "wm_online_updates": 12,
+        "critic_updates": 12,
+        "actor_updates": 12,
+        "planning_transitions": 9216,
+        "reset_frames": 81,
+        "eval_reset_frames": 249,
+        "eval_decisions": 168,
+        "eval_raw_frames": 672,
+        "eval_episodes": 21
+      },
+      "capped_episodes": 21,
+      "peak_cuda_bytes": 45433344,
+      "sha256": {
+        "manifest.json": "b4251308b8f57fb9c94e0224959a599501ad4211aaab27020cca2c7812b3e103",
+        "summary.json": "f88c61c67ee9bff0112075fccf2e4878ada0c29001fcd4da5d39604da25df821",
+        "boundaries.json": "4949e38b403cac7ebe18dc656257d91378878b547152def78e9a6974886ffb7e",
+        "updates.jsonl": "c29664ead274632e840cdb9bf87dc2f920f6e2c0e8b9a3792c44abb14bee729c"
+      }
+    },
+    {
+      "suite": "atari",
+      "method": "awm",
+      "commit": "0906c191e677163cb173f2925ece7ef53f546a8d",
+      "seed": 123456789,
+      "replay": {
+        "online_bytes": 3167488,
+        "max_boundary_bytes": 3167488,
+        "max_index_tensor_bytes": 192,
+        "priority_entries": 16,
+        "max_priority_entry_shallow_bytes": 1724
+      },
+      "counters": {
+        "agent_decisions": 96,
+        "raw_frames": 384,
+        "collected_transitions": 96,
+        "wm_online_updates": 12,
+        "actor_updates": 12,
+        "critic_updates": 12,
+        "imagined_transitions": 144,
+        "reset_frames": 81,
+        "selection_reset_frames": 862,
+        "selection_decisions": 336,
+        "selection_raw_frames": 1344,
+        "selection_episodes": 42,
+        "awm_consolidation_updates": 6,
+        "compress_reset_frames": 425,
+        "compress_decisions": 240,
+        "compress_raw_frames": 960,
+        "compress_episodes": 30,
+        "awm_compression_updates": 24,
+        "eval_reset_frames": 249,
+        "eval_decisions": 168,
+        "eval_raw_frames": 672,
+        "eval_episodes": 21
+      },
+      "capped_episodes": 21,
+      "peak_cuda_bytes": 607265792,
+      "sha256": {
+        "manifest.json": "88d6531448637ba08e58faf1f5278f8dd8974f180a63963af9ff3ecdc7625855",
+        "summary.json": "0c0a9f2b0cc6d7c5e613ad524112e70eb88a1e35866b462b297cf971b7e98241",
+        "boundaries.json": "96029490733b96ad6d420b6085629e4fde492aadcec6387124ccb6a57f2ff08b",
+        "updates.jsonl": "95d39d2816121901b7ff097f5eca12b4c674edb2da8bbda3ca094ca6d0acb487"
+      }
+    },
+    {
+      "suite": "coinrun",
+      "method": "dv3",
+      "commit": "0906c191e677163cb173f2925ece7ef53f546a8d",
+      "seed": 123456789,
+      "replay": {
+        "online_bytes": 3164416,
+        "max_boundary_bytes": 3164416,
+        "max_index_tensor_bytes": 96,
+        "priority_entries": 0,
+        "max_priority_entry_shallow_bytes": 0
+      },
+      "counters": {
+        "agent_decisions": 96,
+        "raw_frames": 96,
+        "collected_transitions": 96,
+        "wm_online_updates": 12,
+        "actor_updates": 12,
+        "critic_updates": 12,
+        "imagined_transitions": 144,
+        "reset_frames": 0,
+        "eval_reset_frames": 0,
+        "eval_decisions": 168,
+        "eval_raw_frames": 168,
+        "eval_episodes": 21
+      },
+      "capped_episodes": 21,
+      "peak_cuda_bytes": 273769472,
+      "sha256": {
+        "manifest.json": "caa830ae377df1747905dc6e26f78e6b2b09766edaecec1bd2363ef761a31641",
+        "summary.json": "a0da5d4d946d34c1be1b2f0b0ebf3cf895de74feed87ab996ecd701826f3e742",
+        "boundaries.json": "d2ed6552abc7f4fd6448c58be131249a11c5186b5bebdbb41aba63f8dc58810a",
+        "updates.jsonl": "b83e1ef413dd6e1df1a4d42646aab5f114964e831875782287b9e83869a55099"
+      }
+    },
+    {
+      "suite": "coinrun",
+      "method": "arrow",
+      "commit": "0906c191e677163cb173f2925ece7ef53f546a8d",
+      "seed": 123456789,
+      "replay": {
+        "online_bytes": 3164416,
+        "max_boundary_bytes": 3164416,
+        "max_index_tensor_bytes": 192,
+        "priority_entries": 16,
+        "max_priority_entry_shallow_bytes": 1724
+      },
+      "counters": {
+        "agent_decisions": 96,
+        "raw_frames": 96,
+        "collected_transitions": 96,
+        "wm_online_updates": 12,
+        "actor_updates": 12,
+        "critic_updates": 12,
+        "imagined_transitions": 144,
+        "reset_frames": 0,
+        "eval_reset_frames": 0,
+        "eval_decisions": 168,
+        "eval_raw_frames": 168,
+        "eval_episodes": 21
+      },
+      "capped_episodes": 21,
+      "peak_cuda_bytes": 273769472,
+      "sha256": {
+        "manifest.json": "37682994b7935f7369eb7d46a968624198808c54ea001f556f14afa4b31eac6b",
+        "summary.json": "a0da5d4d946d34c1be1b2f0b0ebf3cf895de74feed87ab996ecd701826f3e742",
+        "boundaries.json": "bec56b2987a9ee4967eb098b7855c2764a00d5b5a7953bf7704a632bd2b95729",
+        "updates.jsonl": "c4baced972a5e39aae833e01f1dca9862419a8a9fa7d67be96404d2332d56c92"
+      }
+    },
+    {
+      "suite": "coinrun",
+      "method": "er",
+      "commit": "0906c191e677163cb173f2925ece7ef53f546a8d",
+      "seed": 123456789,
+      "replay": {
+        "online_bytes": 3164416,
+        "max_boundary_bytes": 3263304,
+        "max_index_tensor_bytes": 56,
+        "priority_entries": 0,
+        "max_priority_entry_shallow_bytes": 0
+      },
+      "counters": {
+        "agent_decisions": 96,
+        "raw_frames": 96,
+        "collected_transitions": 96,
+        "wm_online_updates": 12,
+        "actor_updates": 12,
+        "critic_updates": 12,
+        "imagined_transitions": 144,
+        "reset_frames": 0,
+        "eval_reset_frames": 0,
+        "eval_decisions": 168,
+        "eval_raw_frames": 168,
+        "eval_episodes": 21
+      },
+      "capped_episodes": 21,
+      "peak_cuda_bytes": 345205760,
+      "sha256": {
+        "manifest.json": "11ee3e0613c9112d6f57b11899aed938729a6c19bed5d2908d4a3a18d20cd7a3",
+        "summary.json": "4ddedd3b679a67910e6c557b717ab709f96f8f5f28ef3d7af8e901b7d3bf5793",
+        "boundaries.json": "05ff2dc372635ae49803c9c729e8765329b9077f72a3a2578a577c47fedb3348",
+        "updates.jsonl": "fd02dc77f7c61e6629982759690b666b78a096f09ac02004a2dffa49c4e70ca1"
+      }
+    },
+    {
+      "suite": "coinrun",
+      "method": "ewc",
+      "commit": "0906c191e677163cb173f2925ece7ef53f546a8d",
+      "seed": 123456789,
+      "replay": {
+        "online_bytes": 3164416,
+        "max_boundary_bytes": 3164416,
+        "max_index_tensor_bytes": 16,
+        "priority_entries": 0,
+        "max_priority_entry_shallow_bytes": 0
+      },
+      "counters": {
+        "agent_decisions": 96,
+        "raw_frames": 96,
+        "collected_transitions": 96,
+        "wm_online_updates": 12,
+        "actor_updates": 12,
+        "critic_updates": 12,
+        "imagined_transitions": 144,
+        "reset_frames": 0,
+        "fisher_batches": 6,
+        "eval_reset_frames": 0,
+        "eval_decisions": 168,
+        "eval_raw_frames": 168,
+        "eval_episodes": 21
+      },
+      "capped_episodes": 21,
+      "peak_cuda_bytes": 1025589760,
+      "sha256": {
+        "manifest.json": "1343eaa7ce84f4dd9169c6c55292f3aec08314920dae78231b921c965a22d787",
+        "summary.json": "456087c2019e68b8515f56bfc30f067d28fb347aa8f9e02a42117960d4371e2f",
+        "boundaries.json": "0c30edad0b9653f77de0f4d1f5592c10f46320156ae48b401d42ef01570b6352",
+        "updates.jsonl": "dfdba40f689d8e54d4860db180f50fc2d0b42e8fcdb7d9d16b5f24f5329da021"
+      }
+    },
+    {
+      "suite": "coinrun",
+      "method": "packnet",
+      "commit": "0906c191e677163cb173f2925ece7ef53f546a8d",
+      "seed": 123456789,
+      "replay": {
+        "online_bytes": 3164416,
+        "max_boundary_bytes": 3164416,
+        "max_index_tensor_bytes": 16,
+        "priority_entries": 0,
+        "max_priority_entry_shallow_bytes": 0
+      },
+      "counters": {
+        "agent_decisions": 96,
+        "raw_frames": 96,
+        "collected_transitions": 96,
+        "wm_online_updates": 12,
+        "actor_updates": 12,
+        "critic_updates": 12,
+        "imagined_transitions": 144,
+        "reset_frames": 0,
+        "packnet_recovery_updates": 6,
+        "eval_reset_frames": 0,
+        "eval_decisions": 168,
+        "eval_raw_frames": 168,
+        "eval_episodes": 21
+      },
+      "capped_episodes": 21,
+      "peak_cuda_bytes": 372315648,
+      "sha256": {
+        "manifest.json": "182f4c1835efa3904f2758ec4ef8a528459203ca7e0facb89003839b98b71cf7",
+        "summary.json": "7fb0041944625b528bb5a1d4aadcbfae3f9c7930a8e02197ba88d14d0c99d841",
+        "boundaries.json": "af4fe70538a3177b360ff1870fabe6d8d6271d074cb2b27806d5bd6c2216ae8d",
+        "updates.jsonl": "258e8d81e6faadcd068ac9b6175d464ed3bcde7082f7884c910dc6419cdaac22"
+      }
+    },
+    {
+      "suite": "coinrun",
+      "method": "dream_rehearsal",
+      "commit": "0906c191e677163cb173f2925ece7ef53f546a8d",
+      "seed": 123456789,
+      "replay": {
+        "online_bytes": 3164416,
+        "max_boundary_bytes": 3164416,
+        "max_index_tensor_bytes": 96,
+        "priority_entries": 32,
+        "max_priority_entry_shallow_bytes": 3452
+      },
+      "counters": {
+        "agent_decisions": 96,
+        "raw_frames": 96,
+        "collected_transitions": 96,
+        "wm_online_updates": 12,
+        "actor_updates": 12,
+        "critic_updates": 12,
+        "imagined_transitions": 144,
+        "reset_frames": 0,
+        "eval_reset_frames": 0,
+        "eval_decisions": 168,
+        "eval_raw_frames": 168,
+        "eval_episodes": 21,
+        "extra_actor_updates": 15,
+        "rehearsal_trajectories": 120,
+        "rehearsal_imagined_transitions": 360
+      },
+      "capped_episodes": 21,
+      "peak_cuda_bytes": 273769472,
+      "sha256": {
+        "manifest.json": "a50e9be090cbee7e04a0db92d6752f6a13b9819d376e13e0b0290eac0432b463",
+        "summary.json": "ab70d8b34f5b2e366f3fe8a0b90f5c07c123af54cd73a292528b26f608f222f6",
+        "boundaries.json": "276d64012e01fe44d8b3eca66d08eac83921c0366965b426b3cecf54d6de5e3f",
+        "updates.jsonl": "66c2856ad9287f3e08e2197a48bd497e1161d4b704245a17fb111dcd8b087eb8"
+      }
+    },
+    {
+      "suite": "coinrun",
+      "method": "pwm",
+      "commit": "0906c191e677163cb173f2925ece7ef53f546a8d",
+      "seed": 123456789,
+      "replay": {
+        "online_bytes": 3164416,
+        "max_boundary_bytes": 3164416,
+        "max_index_tensor_bytes": 16,
+        "priority_entries": 0,
+        "max_priority_entry_shallow_bytes": 0
+      },
+      "counters": {
+        "agent_decisions": 96,
+        "raw_frames": 96,
+        "collected_transitions": 96,
+        "wm_online_updates": 12,
+        "critic_updates": 12,
+        "actor_updates": 12,
+        "planning_transitions": 9216,
+        "reset_frames": 0,
+        "eval_reset_frames": 0,
+        "eval_decisions": 168,
+        "eval_raw_frames": 168,
+        "eval_episodes": 21
+      },
+      "capped_episodes": 21,
+      "peak_cuda_bytes": 45374464,
+      "sha256": {
+        "manifest.json": "3bb4e1ccf5fd0f9dd1e59b83dc03a97c50b8c2a38e6cba373986068db2978068",
+        "summary.json": "cc59ae68c0c79ca5c719ab5815280867087f5e764605cf927de82b5d8c34062e",
+        "boundaries.json": "f83b856eb57780f8fd9245453306bc98bcd87c245eba5d09d0a517a7a34abe36",
+        "updates.jsonl": "9857bdbc7471d45062cbc2ea4c9e05cdfb7e3bfedf7dfa48397357a1ce49286c"
+      }
+    },
+    {
+      "suite": "coinrun",
+      "method": "awm",
+      "commit": "0906c191e677163cb173f2925ece7ef53f546a8d",
+      "seed": 123456789,
+      "replay": {
+        "online_bytes": 3164416,
+        "max_boundary_bytes": 3164416,
+        "max_index_tensor_bytes": 192,
+        "priority_entries": 16,
+        "max_priority_entry_shallow_bytes": 1724
+      },
+      "counters": {
+        "agent_decisions": 96,
+        "raw_frames": 96,
+        "collected_transitions": 96,
+        "wm_online_updates": 12,
+        "actor_updates": 12,
+        "critic_updates": 12,
+        "imagined_transitions": 144,
+        "reset_frames": 0,
+        "selection_reset_frames": 0,
+        "selection_decisions": 336,
+        "selection_raw_frames": 336,
+        "selection_episodes": 42,
+        "awm_consolidation_updates": 6,
+        "compress_reset_frames": 0,
+        "compress_decisions": 240,
+        "compress_raw_frames": 240,
+        "compress_episodes": 30,
+        "awm_compression_updates": 24,
+        "eval_reset_frames": 0,
+        "eval_decisions": 168,
+        "eval_raw_frames": 168,
+        "eval_episodes": 21
+      },
+      "capped_episodes": 21,
+      "peak_cuda_bytes": 607145472,
+      "sha256": {
+        "manifest.json": "8ac8a06893d6fb1efdef1dd60a80c12af1e4b7047a250748bfc955989e1bbb7f",
+        "summary.json": "44823a8680ed0b67c02d0d25f0f8a3a959bba6357ba22911849b24c576fe5808",
+        "boundaries.json": "3dd5e9329a3ee1836fbac94a1e3c0a8d57fb6f81b1a37d29d24224588b5f1acc",
+        "updates.jsonl": "f958b01cab9bc5726180dbab977c18f9935b18d3ea9d1d760fd5fb269997876e"
+      }
+    },
+    {
+      "suite": "coom",
+      "method": "dv3",
+      "commit": "0906c191e677163cb173f2925ece7ef53f546a8d",
+      "seed": 123456789,
+      "replay": {
+        "online_bytes": 3161344,
+        "max_boundary_bytes": 3161344,
+        "max_index_tensor_bytes": 128,
+        "priority_entries": 0,
+        "max_priority_entry_shallow_bytes": 0
+      },
+      "counters": {
+        "agent_decisions": 128,
+        "raw_frames": 512,
+        "collected_transitions": 128,
+        "wm_online_updates": 16,
+        "actor_updates": 16,
+        "critic_updates": 16,
+        "imagined_transitions": 192,
+        "reset_frames": 0,
+        "eval_reset_frames": 0,
+        "eval_decisions": 288,
+        "eval_raw_frames": 1152,
+        "eval_episodes": 36
+      },
+      "capped_episodes": 36,
+      "peak_cuda_bytes": 273737216,
+      "sha256": {
+        "manifest.json": "837994a5ca302fb87aeaac44bbd0174e82594fa9c0e54ec8c29e23eac3b5a3ac",
+        "summary.json": "1064a3260022f177bec943c8aed2c140dafec24126895b43e3243b0e7f90a88c",
+        "boundaries.json": "e76a7fc9c0e3fbd88d69bb0eee46414d63ec0ba531e0394d39e19f240623ba04",
+        "updates.jsonl": "57660ecf04ef6d8d87ccffb84a55250c8cb542431cde4c0dc9da5fe13074c4ad"
+      }
+    },
+    {
+      "suite": "coom",
+      "method": "arrow",
+      "commit": "0906c191e677163cb173f2925ece7ef53f546a8d",
+      "seed": 123456789,
+      "replay": {
+        "online_bytes": 3161344,
+        "max_boundary_bytes": 3161344,
+        "max_index_tensor_bytes": 256,
+        "priority_entries": 16,
+        "max_priority_entry_shallow_bytes": 1724
+      },
+      "counters": {
+        "agent_decisions": 128,
+        "raw_frames": 512,
+        "collected_transitions": 128,
+        "wm_online_updates": 16,
+        "actor_updates": 16,
+        "critic_updates": 16,
+        "imagined_transitions": 192,
+        "reset_frames": 0,
+        "eval_reset_frames": 0,
+        "eval_decisions": 288,
+        "eval_raw_frames": 1152,
+        "eval_episodes": 36
+      },
+      "capped_episodes": 36,
+      "peak_cuda_bytes": 273737216,
+      "sha256": {
+        "manifest.json": "9b237ffb3b86b7b4576b7411e285bf411e0ea425bbaeed5a9b291f448b9b1bd5",
+        "summary.json": "9ceef63aa01a8a02e6e0d2f80ff79195a300366d4d2053424ff13b8cad674417",
+        "boundaries.json": "03d0ccb371bea4bd6b31983def78d738f10d32e7e48b01ca1e7599dbab473f3e",
+        "updates.jsonl": "40dd314fdfbe618a60df0c9087d78fec4047050d837886eb9c7f55cbf1efa623"
+      }
+    },
+    {
+      "suite": "coom",
+      "method": "er",
+      "commit": "0906c191e677163cb173f2925ece7ef53f546a8d",
+      "seed": 123456789,
+      "replay": {
+        "online_bytes": 3161344,
+        "max_boundary_bytes": 3260136,
+        "max_index_tensor_bytes": 72,
+        "priority_entries": 0,
+        "max_priority_entry_shallow_bytes": 0
+      },
+      "counters": {
+        "agent_decisions": 128,
+        "raw_frames": 512,
+        "collected_transitions": 128,
+        "wm_online_updates": 16,
+        "actor_updates": 16,
+        "critic_updates": 16,
+        "imagined_transitions": 192,
+        "reset_frames": 0,
+        "eval_reset_frames": 0,
+        "eval_decisions": 288,
+        "eval_raw_frames": 1152,
+        "eval_episodes": 36
+      },
+      "capped_episodes": 36,
+      "peak_cuda_bytes": 371997184,
+      "sha256": {
+        "manifest.json": "793824931388f6e5ac4cb6ad08302be62854a008af0419b46ca8047192afbf53",
+        "summary.json": "87b9ae41eda42b5c9c5b10c419721ed97b77eb082e685eea4229a533c188d360",
+        "boundaries.json": "e309b054be623575d8925ea9616815a9692ede5a31788d8f4711f69291df6249",
+        "updates.jsonl": "b2ff37fb0cb5978a835c5de225609d1835d0774cd9b04c9fddf162d985a9b7df"
+      }
+    },
+    {
+      "suite": "coom",
+      "method": "ewc",
+      "commit": "0906c191e677163cb173f2925ece7ef53f546a8d",
+      "seed": 123456789,
+      "replay": {
+        "online_bytes": 3161344,
+        "max_boundary_bytes": 3161344,
+        "max_index_tensor_bytes": 16,
+        "priority_entries": 0,
+        "max_priority_entry_shallow_bytes": 0
+      },
+      "counters": {
+        "agent_decisions": 128,
+        "raw_frames": 512,
+        "collected_transitions": 128,
+        "wm_online_updates": 16,
+        "actor_updates": 16,
+        "critic_updates": 16,
+        "imagined_transitions": 192,
+        "reset_frames": 0,
+        "fisher_batches": 8,
+        "eval_reset_frames": 0,
+        "eval_decisions": 288,
+        "eval_raw_frames": 1152,
+        "eval_episodes": 36
+      },
+      "capped_episodes": 36,
+      "peak_cuda_bytes": 1317832192,
+      "sha256": {
+        "manifest.json": "d99a184d9c226f9208f58d500d64a084f43dd3ab2d350b5474dc5fe1df487556",
+        "summary.json": "35ddef884cb590c06547c2be6e724fc453da85d8f67041559267efbfe7a23b98",
+        "boundaries.json": "561a5a71b39153f15b4f502e71c68f369e1417a45908f1c5e6424686934bcc25",
+        "updates.jsonl": "b396f02ef03e8396f0929b36797028417a60f8b9ab4514543852b7992a0bae67"
+      }
+    },
+    {
+      "suite": "coom",
+      "method": "packnet",
+      "commit": "0906c191e677163cb173f2925ece7ef53f546a8d",
+      "seed": 123456789,
+      "replay": {
+        "online_bytes": 3161344,
+        "max_boundary_bytes": 3161344,
+        "max_index_tensor_bytes": 16,
+        "priority_entries": 0,
+        "max_priority_entry_shallow_bytes": 0
+      },
+      "counters": {
+        "agent_decisions": 128,
+        "raw_frames": 512,
+        "collected_transitions": 128,
+        "wm_online_updates": 16,
+        "actor_updates": 16,
+        "critic_updates": 16,
+        "imagined_transitions": 192,
+        "reset_frames": 0,
+        "packnet_recovery_updates": 8,
+        "eval_reset_frames": 0,
+        "eval_decisions": 288,
+        "eval_raw_frames": 1152,
+        "eval_episodes": 36
+      },
+      "capped_episodes": 36,
+      "peak_cuda_bytes": 399139840,
+      "sha256": {
+        "manifest.json": "89dc9139171ad5d452f643d40fc60d7512071f5773ccaec054e92031f274b5bf",
+        "summary.json": "c6024960a45d7cf0b7bf5c3340a47b21e31f96278f316d28126f17bf78f78b46",
+        "boundaries.json": "3482b044c8f126912401ff0b0dd6c11a25d2b2a31d7c3891f1d1ebfd91fafc28",
+        "updates.jsonl": "094899073cf5024c55002d8beb8ea9e4b49d2715d337786c473c67f513c964c5"
+      }
+    },
+    {
+      "suite": "coom",
+      "method": "dream_rehearsal",
+      "commit": "0906c191e677163cb173f2925ece7ef53f546a8d",
+      "seed": 123456789,
+      "replay": {
+        "online_bytes": 3161344,
+        "max_boundary_bytes": 3161344,
+        "max_index_tensor_bytes": 128,
+        "priority_entries": 32,
+        "max_priority_entry_shallow_bytes": 3452
+      },
+      "counters": {
+        "agent_decisions": 128,
+        "raw_frames": 512,
+        "collected_transitions": 128,
+        "wm_online_updates": 16,
+        "actor_updates": 16,
+        "critic_updates": 16,
+        "imagined_transitions": 192,
+        "reset_frames": 0,
+        "eval_reset_frames": 0,
+        "eval_decisions": 288,
+        "eval_raw_frames": 1152,
+        "eval_episodes": 36,
+        "extra_actor_updates": 28,
+        "rehearsal_trajectories": 224,
+        "rehearsal_imagined_transitions": 672
+      },
+      "capped_episodes": 36,
+      "peak_cuda_bytes": 273737216,
+      "sha256": {
+        "manifest.json": "82e4ff56baa2f09d0fd29fe8ffd187c96f33c0945cc1f9fdb7ee92e5d26ed284",
+        "summary.json": "db1bd309f3694fc423cd18756350a75fc86ccb86d7330e84f223361f2c265a17",
+        "boundaries.json": "4c30c6174e44c1f04cab2d42f9a8f905c47bd85dc39cafd965225263e090ebb3",
+        "updates.jsonl": "ee8e996d153e0870d7598406f8b578579a1dbe580af950aac6afd0c1a2b0b814"
+      }
+    },
+    {
+      "suite": "coom",
+      "method": "pwm",
+      "commit": "0906c191e677163cb173f2925ece7ef53f546a8d",
+      "seed": 123456789,
+      "replay": {
+        "online_bytes": 3161344,
+        "max_boundary_bytes": 3161344,
+        "max_index_tensor_bytes": 16,
+        "priority_entries": 0,
+        "max_priority_entry_shallow_bytes": 0
+      },
+      "counters": {
+        "agent_decisions": 128,
+        "raw_frames": 512,
+        "collected_transitions": 128,
+        "wm_online_updates": 16,
+        "critic_updates": 16,
+        "actor_updates": 16,
+        "planning_transitions": 12288,
+        "reset_frames": 0,
+        "eval_reset_frames": 0,
+        "eval_decisions": 288,
+        "eval_raw_frames": 1152,
+        "eval_episodes": 36
+      },
+      "capped_episodes": 36,
+      "peak_cuda_bytes": 46347264,
+      "sha256": {
+        "manifest.json": "703e852cc17d2c365bc10eb8e65faf94f2bb13c246ff4df647befc345b39c7e9",
+        "summary.json": "ae8e4a4a130568590d2d57a64cf33c8ad2079fa5a13338e704fc69c96e698eae",
+        "boundaries.json": "e35bed8380cb3f85fa59d57e0e8b7e4cbd5e8d69f67e705b6b62f5bc3866a4a9",
+        "updates.jsonl": "0eb857e5b85c91d2f197aca27819fe3118a6215e8c5383c7005fe2c026f193e8"
+      }
+    },
+    {
+      "suite": "coom",
+      "method": "awm",
+      "commit": "0906c191e677163cb173f2925ece7ef53f546a8d",
+      "seed": 123456789,
+      "replay": {
+        "online_bytes": 3161344,
+        "max_boundary_bytes": 3161344,
+        "max_index_tensor_bytes": 256,
+        "priority_entries": 16,
+        "max_priority_entry_shallow_bytes": 1724
+      },
+      "counters": {
+        "agent_decisions": 128,
+        "raw_frames": 512,
+        "collected_transitions": 128,
+        "wm_online_updates": 16,
+        "actor_updates": 16,
+        "critic_updates": 16,
+        "imagined_transitions": 192,
+        "reset_frames": 0,
+        "selection_reset_frames": 0,
+        "selection_decisions": 576,
+        "selection_raw_frames": 2304,
+        "selection_episodes": 72,
+        "awm_consolidation_updates": 8,
+        "compress_reset_frames": 0,
+        "compress_decisions": 320,
+        "compress_raw_frames": 1280,
+        "compress_episodes": 40,
+        "awm_compression_updates": 32,
+        "eval_reset_frames": 0,
+        "eval_decisions": 288,
+        "eval_raw_frames": 1152,
+        "eval_episodes": 36
+      },
+      "capped_episodes": 36,
+      "peak_cuda_bytes": 637870080,
+      "sha256": {
+        "manifest.json": "35a79d3028ff5038488f2a852a25d6e9c82affa605968fcf35512f4dbd65b8c7",
+        "summary.json": "f386c707e881077bff6b1299c2817b5f43984e8850aa8573d1912ea5ed4206bb",
+        "boundaries.json": "0a37ac0f2d90a407ba9c3af02758ea3b16db483e145fc9c8490fdbc8bfe8ead9",
+        "updates.jsonl": "b8e72d5c743487b4cf71e7cec88c08cf434426f9eb424e9741be8264e89d516c"
+      }
+    }
+  ],
+  "natural": [
+    {
+      "method": "awm",
+      "commit": "dd771e84e74e10dc94fcace46710c0b204114511",
+      "inference_sha256": "b87cf5fa79da2e4b8cd734c16c3f98e1a35eff031255524c24e75c06f7a0601f",
+      "seed": 123456789,
+      "total_counts": {
+        "agent_decisions": 128,
+        "raw_frames": 512,
+        "collected_transitions": 128,
+        "wm_online_updates": 16,
+        "actor_updates": 16,
+        "critic_updates": 16,
+        "imagined_transitions": 192,
+        "reset_frames": 0,
+        "selection_reset_frames": 0,
+        "selection_decisions": 17624,
+        "selection_raw_frames": 70448,
+        "selection_episodes": 72,
+        "awm_consolidation_updates": 8,
+        "compress_reset_frames": 0,
+        "compress_decisions": 7495,
+        "compress_raw_frames": 29965,
+        "compress_episodes": 40,
+        "awm_compression_updates": 32,
+        "eval_reset_frames": 0,
+        "eval_decisions": 8305,
+        "eval_raw_frames": 33200,
+        "eval_episodes": 36
+      },
+      "reread": {
+        "eval_reset_frames": 0,
+        "eval_decisions": 1810,
+        "eval_raw_frames": 7238,
+        "eval_episodes": 8
+      },
+      "identical_live_episodes": 8,
+      "live_differences": [],
+      "sha256": {
+        "coom-awm/boundaries.json": "58936a9b6884501cd36af81a6b244c1d45bc443932262a89268ecc5a6becf487",
+        "coom-awm-reread/evaluation.json": "71a7c5324d6c25a9bc67a0d15f6ee24b8e45bc8dce97914afbb45fb6a65000a5",
+        "coom-awm/summary.json": "6fa19639e111315dbdcc653865074715942f20c1e4bea462a2073fa9693abdf7",
+        "coom-awm-reread/summary.json": "95d83ea99340c4eea158f4d1fef49cf593e60e2156775e95fecef96bd9c1db1b",
+        "coom-awm/manifest.json": "55f05780e815029fa8d71e8c3e5710671faf907c9281d9326445ee598a0427fb",
+        "coom-awm-reread/manifest.json": "e3a680023c301cc2819e6bc0890397f9bbe63052ec53d3aba786f13f18e6f6b7"
+      }
+    },
+    {
+      "method": "arrow",
+      "commit": "dd771e84e74e10dc94fcace46710c0b204114511",
+      "inference_sha256": "9dcb077a5d2155676f354e267c18f036419afa824af9d1eaa4006b583935828f",
+      "seed": 123456789,
+      "total_counts": {
+        "agent_decisions": 128,
+        "raw_frames": 512,
+        "collected_transitions": 128,
+        "wm_online_updates": 16,
+        "actor_updates": 16,
+        "critic_updates": 16,
+        "imagined_transitions": 192,
+        "reset_frames": 0,
+        "eval_reset_frames": 0,
+        "eval_decisions": 8186,
+        "eval_raw_frames": 32718,
+        "eval_episodes": 36
+      },
+      "reread": {
+        "eval_reset_frames": 0,
+        "eval_decisions": 1982,
+        "eval_raw_frames": 7924,
+        "eval_episodes": 8
+      },
+      "identical_live_episodes": 8,
+      "live_differences": [],
+      "sha256": {
+        "coom-arrow/boundaries.json": "96fcf494e3e70b92a23030a498da8d61861e5342e7b257aa501f4646da8481fd",
+        "coom-arrow-reread/evaluation.json": "f32cd4fbf10ffcd9e749ba29228bc1628964e57f47d197abeebae506b06fec9c",
+        "coom-arrow/summary.json": "365cb327264a73fe2d4d5c26da465c84efcda45115f170a60ae586804aa2b4f8",
+        "coom-arrow-reread/summary.json": "f11f43006ddf3bb6c89fb50d47cc3acac5dd9dd7a175904463e7dd1df3d6b0ed",
+        "coom-arrow/manifest.json": "fc77726cd62826ae544ef47a127073b0e37cb52d843460360de091e16a419c57",
+        "coom-arrow-reread/manifest.json": "5bbcb03d6c922a9db91bfbfa9a79281c6af69459734c0b864b1cc7e184e813b8"
+      }
+    },
+    {
+      "method": "dv3",
+      "commit": "dd771e84e74e10dc94fcace46710c0b204114511",
+      "inference_sha256": "3317e576765c42e2bcab5f547d6af2c043c33dc4bb3ba21aeb49ed9b84f37016",
+      "seed": 123456789,
+      "total_counts": {
+        "agent_decisions": 128,
+        "raw_frames": 512,
+        "collected_transitions": 128,
+        "wm_online_updates": 16,
+        "actor_updates": 16,
+        "critic_updates": 16,
+        "imagined_transitions": 192,
+        "reset_frames": 0,
+        "eval_reset_frames": 0,
+        "eval_decisions": 8607,
+        "eval_raw_frames": 34410,
+        "eval_episodes": 36
+      },
+      "reread": {
+        "eval_reset_frames": 0,
+        "eval_decisions": 1972,
+        "eval_raw_frames": 7886,
+        "eval_episodes": 8
+      },
+      "identical_live_episodes": 7,
+      "live_differences": [
+        {
+          "task": "pitfall",
+          "original": {
+            "seed": 1710746192,
+            "raw_return": 3.1796081542968735,
+            "decisions": 250,
+            "raw_frames": 1000,
+            "terminal": true,
+            "truncated": false,
+            "capped": false,
+            "success": 0.0,
+            "success_metric": 15599.23193359375,
+            "route": null
+          },
+          "reload": {
+            "seed": 1710746192,
+            "raw_return": 19.047410583496085,
+            "decisions": 249,
+            "raw_frames": 996,
+            "terminal": true,
+            "truncated": false,
+            "capped": false,
+            "success": 0.023828797912597656,
+            "success_metric": 23097.743728637695,
+            "route": null
+          }
+        }
+      ],
+      "sha256": {
+        "coom-dv3/boundaries.json": "22c912173239583a4d9664e749b8d92da7919d0f27e4f61cd93a7c22d80ac4c1",
+        "coom-dv3-reread/evaluation.json": "c75558266dda394eca59a52c6e0c8e0f6721af681e4d48cbf2ede7fe96ef00a3",
+        "coom-dv3/summary.json": "3603c14e08557fde59902110ab41d758186613f3bcd0e767c2f2b71c5dc7747c",
+        "coom-dv3-reread/summary.json": "61ec8f3b30322840ba4f885b50228c3aebce2b4f10afde5caf87e95b4f6228f6",
+        "coom-dv3/manifest.json": "7883d4a7e1f4f7e8126b7fef5687b8a2c7a2d51789b2171cac9a0e3c18e167a2",
+        "coom-dv3-reread/manifest.json": "4b62018c9cb20219741b24e329692477630c31309b72cec55c758131f365b55d"
+      }
+    },
+    {
+      "method": "er",
+      "commit": "dd771e84e74e10dc94fcace46710c0b204114511",
+      "inference_sha256": "5a5781e20f450046a9e997a4d44e79d5257efb6c9277885df37153471dff9de8",
+      "seed": 123456789,
+      "total_counts": {
+        "agent_decisions": 128,
+        "raw_frames": 512,
+        "collected_transitions": 128,
+        "wm_online_updates": 16,
+        "actor_updates": 16,
+        "critic_updates": 16,
+        "imagined_transitions": 192,
+        "reset_frames": 0,
+        "eval_reset_frames": 0,
+        "eval_decisions": 8927,
+        "eval_raw_frames": 35690,
+        "eval_episodes": 36
+      },
+      "reread": {
+        "eval_reset_frames": 0,
+        "eval_decisions": 2050,
+        "eval_raw_frames": 8195,
+        "eval_episodes": 8
+      },
+      "identical_live_episodes": 8,
+      "live_differences": [],
+      "sha256": {
+        "coom-er/boundaries.json": "5ec85a9cd696db774bc8cfbc505e8797299c0a779fdfcc4fb530711d4709fd5f",
+        "coom-er-reread/evaluation.json": "d59bc3aa7e6e6038a6b7a5468ba2c82554f755a7f2fcea344bca94a60ed48f21",
+        "coom-er/summary.json": "b0f6c1ad33070bd94d882a7e721ba3eb9606ca72ed9ab40df1884af9178a764a",
+        "coom-er-reread/summary.json": "319e6c675a1b9692bb2080e127e3a32f80d799bbcf1fcf4948ab37967354c413",
+        "coom-er/manifest.json": "53b916a6eeaebe9e43a5e23368196dd3d33340856ab69c41f95c53c71dea2279",
+        "coom-er-reread/manifest.json": "8cf288eddb9486b101fcc6236e6d8e8c43db3f87cf45a12937857c579f2a8ee5"
+      }
+    },
+    {
+      "method": "ewc",
+      "commit": "dd771e84e74e10dc94fcace46710c0b204114511",
+      "inference_sha256": "b30519109213906923ce8b95f389400cb6efde37d9338425426579db39b97a4f",
+      "seed": 123456789,
+      "total_counts": {
+        "agent_decisions": 128,
+        "raw_frames": 512,
+        "collected_transitions": 128,
+        "wm_online_updates": 16,
+        "actor_updates": 16,
+        "critic_updates": 16,
+        "imagined_transitions": 192,
+        "reset_frames": 0,
+        "fisher_batches": 8,
+        "eval_reset_frames": 0,
+        "eval_decisions": 8278,
+        "eval_raw_frames": 33095,
+        "eval_episodes": 36
+      },
+      "reread": {
+        "eval_reset_frames": 0,
+        "eval_decisions": 1836,
+        "eval_raw_frames": 7341,
+        "eval_episodes": 8
+      },
+      "identical_live_episodes": 8,
+      "live_differences": [],
+      "sha256": {
+        "coom-ewc/boundaries.json": "f5030dc75ba0a7fc2b1015bb93a747bb1650b736cc90c33fc7dc06458d4a656a",
+        "coom-ewc-reread/evaluation.json": "ca6d72398d3b404d632ca083abe2494a0fa47f9c5af354de1b8b8dfca7a38838",
+        "coom-ewc/summary.json": "87cf325cd6175ab66a98af694ff38644be13dbc36842c44316845f67e426ff60",
+        "coom-ewc-reread/summary.json": "6d19e9f9957b4ad41e11148a85e758b2a1d718e836e317cf940839d8a1103a61",
+        "coom-ewc/manifest.json": "b8f3233f2c2ca1ea2456b504cb9f704c504eb814536bf7c3c93a5f1e0b10903d",
+        "coom-ewc-reread/manifest.json": "4cff2d543a57a1a407dcd81f9bd0c12eb4a9ecc17e0de51221d0912c1a5b512d"
+      }
+    },
+    {
+      "method": "packnet",
+      "commit": "dd771e84e74e10dc94fcace46710c0b204114511",
+      "inference_sha256": "d0138f785d9955bdf349c7ce9f43aee4d2b294a1b067fadb06c0c603c47d3b7c",
+      "seed": 123456789,
+      "total_counts": {
+        "agent_decisions": 128,
+        "raw_frames": 512,
+        "collected_transitions": 128,
+        "wm_online_updates": 16,
+        "actor_updates": 16,
+        "critic_updates": 16,
+        "imagined_transitions": 192,
+        "reset_frames": 0,
+        "packnet_recovery_updates": 8,
+        "eval_reset_frames": 0,
+        "eval_decisions": 9427,
+        "eval_raw_frames": 37696,
+        "eval_episodes": 36
+      },
+      "reread": {
+        "eval_reset_frames": 0,
+        "eval_decisions": 2065,
+        "eval_raw_frames": 8258,
+        "eval_episodes": 8
+      },
+      "identical_live_episodes": 8,
+      "live_differences": [],
+      "sha256": {
+        "coom-packnet/boundaries.json": "c6867c8203e3b65fc02d1863f702ca27ed3cb9ab9d3a06cb3e9d5e443b4e207b",
+        "coom-packnet-reread/evaluation.json": "577d0b5fbcac4ec71bb719393f0dcaabfa2a5242b91354b29e721882b1a69d49",
+        "coom-packnet/summary.json": "cbedb942dbf4062e82151634fa7ada6f65dee62ba1834e25b76e3034a4acda9c",
+        "coom-packnet-reread/summary.json": "470b9f37f8c6aebb3047643a767f5856951a4bffa8e2cac05a150bf2764aec00",
+        "coom-packnet/manifest.json": "5017c1e09551d39dda13fe886190d7e7729de577566cf350e86547b667bab355",
+        "coom-packnet-reread/manifest.json": "e4f4bdca5d2ae39e570faadf1bd7404f07ec941a685b5d91b7fd6f024deca445"
+      }
+    },
+    {
+      "method": "dream_rehearsal",
+      "commit": "dd771e84e74e10dc94fcace46710c0b204114511",
+      "inference_sha256": "952b7e77b7c0fc0b483dc4aa82a522291f3c7c611c43282d30b1a313779f4a31",
+      "seed": 123456789,
+      "total_counts": {
+        "agent_decisions": 128,
+        "raw_frames": 512,
+        "collected_transitions": 128,
+        "wm_online_updates": 16,
+        "actor_updates": 16,
+        "critic_updates": 16,
+        "imagined_transitions": 192,
+        "reset_frames": 0,
+        "eval_reset_frames": 0,
+        "eval_decisions": 8520,
+        "eval_raw_frames": 34071,
+        "eval_episodes": 36,
+        "extra_actor_updates": 28,
+        "rehearsal_trajectories": 224,
+        "rehearsal_imagined_transitions": 672
+      },
+      "reread": {
+        "eval_reset_frames": 0,
+        "eval_decisions": 1954,
+        "eval_raw_frames": 7814,
+        "eval_episodes": 8
+      },
+      "identical_live_episodes": 8,
+      "live_differences": [],
+      "sha256": {
+        "coom-dream_rehearsal/boundaries.json": "46e24abb4459ed91d8d0c9b258684029353259367eed35a8783ceca8ee802e7e",
+        "coom-dream_rehearsal-reread/evaluation.json": "62a87fd42632234c1db7cf0b496d8c72c87ffa2f8ca26e7bc2f2556cd738c97d",
+        "coom-dream_rehearsal/summary.json": "c97ae96fa9bafb09dd3c4c20fc4828cc552e54541fb6ab88a343ef05ef2e880b",
+        "coom-dream_rehearsal-reread/summary.json": "e5eaabdf0096fe24caddf283b0611653f954c55dfd6b6c79208f9e5ca53416d6",
+        "coom-dream_rehearsal/manifest.json": "093de00f5e5b1d2a3913505543302e2c97504520bef54f85716f89c371f1119f",
+        "coom-dream_rehearsal-reread/manifest.json": "6fbb8818dd7c7f4b50e5a5e3cd5f02b1a31040981524aea3ebf7f5dfc022e182"
+      }
+    },
+    {
+      "method": "pwm",
+      "commit": "dd771e84e74e10dc94fcace46710c0b204114511",
+      "inference_sha256": "7514ba0b4d1be2d73bfe6d36949b408e723103a44614041baf125c6ef3f2a48a",
+      "seed": 123456789,
+      "total_counts": {
+        "agent_decisions": 128,
+        "raw_frames": 512,
+        "collected_transitions": 128,
+        "wm_online_updates": 16,
+        "critic_updates": 16,
+        "actor_updates": 16,
+        "planning_transitions": 12288,
+        "reset_frames": 0,
+        "eval_reset_frames": 0,
+        "eval_decisions": 9223,
+        "eval_raw_frames": 36879,
+        "eval_episodes": 36
+      },
+      "reread": {
+        "eval_reset_frames": 0,
+        "eval_decisions": 2109,
+        "eval_raw_frames": 8433,
+        "eval_episodes": 8
+      },
+      "identical_live_episodes": 7,
+      "live_differences": [
+        {
+          "task": "pitfall",
+          "original": {
+            "seed": 1710746192,
+            "raw_return": 23.441073608398433,
+            "decisions": 249,
+            "raw_frames": 995,
+            "terminal": true,
+            "truncated": false,
+            "capped": false,
+            "success": 0.21923458533653847,
+            "success_metric": 48500.49609375,
+            "route": 0
+          },
+          "reload": {
+            "seed": 1710746192,
+            "raw_return": 24.441073608398433,
+            "decisions": 250,
+            "raw_frames": 1000,
+            "terminal": true,
+            "truncated": false,
+            "capped": false,
+            "success": 0.22437396017221303,
+            "success_metric": 49168.614822387695,
+            "route": 0
+          }
+        }
+      ],
+      "sha256": {
+        "coom-pwm/boundaries.json": "08927a26690b94d6e4b81a1eaf6a4ad0fcfdeff85355dd0ebd17d0728cdcee8f",
+        "coom-pwm-reread/evaluation.json": "8c90fd97b4f5e233735f8172ed8b42f82b175056420703ef492cd639b527659d",
+        "coom-pwm/summary.json": "d5edb709524e8ee59dad4dd4ea15c1d8a07406f83133c5e1fb2a664c69dd6e41",
+        "coom-pwm-reread/summary.json": "d2ea1ec3d8de07df82747bc402d2234a49bff032ef9d3c6bf9c4ad83e04910b4",
+        "coom-pwm/manifest.json": "e738f84aa274b849432277812b124c67c98ea6e4bb6dbca8808e1243bcf1cc84",
+        "coom-pwm-reread/manifest.json": "0f597dafeb65089a6beb36674a2022f3386e47f88cb1a4f1da57bd463cd91b1c"
+      }
+    }
+  ],
+  "paired": [
+    {
+      "method": "dv3",
+      "commit": "37a7aeb4ecf87e5f9627c0cc513c128386a489c6",
+      "inference_sha256": "ff70d94285ee4100db586d9d6176a1ad8062670e8fafd31e1f8c4fc841c4caf2",
+      "seed": 123456789,
+      "total_counts": {
+        "agent_decisions": 128,
+        "raw_frames": 512,
+        "collected_transitions": 128,
+        "wm_online_updates": 16,
+        "actor_updates": 16,
+        "critic_updates": 16,
+        "imagined_transitions": 192,
+        "reset_frames": 0,
+        "eval_reset_frames": 0,
+        "eval_decisions": 8303,
+        "eval_raw_frames": 33186,
+        "eval_episodes": 36
+      },
+      "reread": {
+        "eval_reset_frames": 0,
+        "eval_decisions": 1995,
+        "eval_raw_frames": 7974,
+        "eval_episodes": 8
+      },
+      "identical_live_episodes": 8,
+      "live_differences": [],
+      "sha256": {
+        "coom-dv3/boundaries.json": "a38d5a5f1c072a256c96433178aa419ee0ec5715524f5207c6cba8dbe98a19ef",
+        "coom-dv3-reread/evaluation.json": "8cb2568d8313222f4aeaa6086e6084e3da9956db2e0d5bfbf0bd460a8c01ffd3",
+        "coom-dv3/summary.json": "7f90dc2ba59ff0fedcc62e20112cce4d66607b428266c57032a68e1939050e55",
+        "coom-dv3-reread/summary.json": "049708947e0d40d847652e0df8cb540fd22068563ff45a962999c4a46df349cd",
+        "coom-dv3/manifest.json": "b01b544349496ec29500048db7f3b92f802a187ebbdaeaf0be31bcf1e18b6126",
+        "coom-dv3-reread/manifest.json": "1d74453030555b14d646a1ad3406ecd689813a246a2385c3025027f5b47b994d"
+      },
+      "fixed_input_decisions": [
+        107,
+        250,
+        96,
+        196,
+        625,
+        160,
+        313,
+        248
+      ],
+      "policy_input_sha256": [
+        "b68b6f3a2eb0dd43f270e3bc6295d69fc569b61b8907dea1b0bcccffcac7394a",
+        "be98ea2a3c4f76dedb97f94077edf5966032df8f64ed5c8d8a63f323d5fc2d80",
+        "868a5e8fe5c4a4e6a44c30d56c0cadd4e98402f404745f016334f8c4a8ecb54f",
+        "f7b55e0c1da5c69ed9c6da40191b31757d8c29a6ad3267b4c370932b0103f258",
+        "8f9e0eae98dd8069b373fe3e00ca0f8fa6635baad388542f2b0a6777885b2616",
+        "b67681cb7a8e6083e2a8fd8a50af267bd2b2047b2f5e735b6e2cda1c11754dee",
+        "c1633f9de8be5bdc37b84022beb5713925ff1ce4dc386717fc5793e777cce16d",
+        "30e4a39fa3c2726b4df0df6708d7b12b255ae5900733c70daede3fa7372298de"
+      ]
+    },
+    {
+      "method": "arrow",
+      "commit": "37a7aeb4ecf87e5f9627c0cc513c128386a489c6",
+      "inference_sha256": "fb22be8f3944bd3de1f7b25b3d1dac53a891064c90d29498ff072ac5cdc0aa5b",
+      "seed": 123456789,
+      "total_counts": {
+        "agent_decisions": 128,
+        "raw_frames": 512,
+        "collected_transitions": 128,
+        "wm_online_updates": 16,
+        "actor_updates": 16,
+        "critic_updates": 16,
+        "imagined_transitions": 192,
+        "reset_frames": 0,
+        "eval_reset_frames": 0,
+        "eval_decisions": 8274,
+        "eval_raw_frames": 33067,
+        "eval_episodes": 36
+      },
+      "reread": {
+        "eval_reset_frames": 0,
+        "eval_decisions": 2058,
+        "eval_raw_frames": 8227,
+        "eval_episodes": 8
+      },
+      "identical_live_episodes": 8,
+      "live_differences": [],
+      "sha256": {
+        "coom-arrow/boundaries.json": "cdbc909d1bb7749ee10c60207b20a9beaa2635f2bf25f596d4bd9a6dd18ee242",
+        "coom-arrow-reread/evaluation.json": "c8fbd6b4593950935d1cc7de13170ac87bb723eb34ad9f8812bbfda10d3eb656",
+        "coom-arrow/summary.json": "37060c88df8b693e48acac073f82a09bb795a5be1973a2e909588c071884245c",
+        "coom-arrow-reread/summary.json": "770cd8cb8fac323bcef6e6a4bd4234566e6f065a7440b29bdee51ba76e500776",
+        "coom-arrow/manifest.json": "3b1fa6d906b61208fa50bb86199d86cfce769c530b5e54507519bf0f2cf9c5c0",
+        "coom-arrow-reread/manifest.json": "5c0d022903dbf57b681ba071d0907ab29c0a10eb27bb6927dd8c41da998296fa"
+      },
+      "fixed_input_decisions": [
+        250,
+        250,
+        210,
+        154,
+        625,
+        160,
+        313,
+        96
+      ],
+      "policy_input_sha256": [
+        "bdc1516daa468c193ff6692b0a6f8532af43aba022ad405272d0fae3eb702e8b",
+        "3d01346ffcf039e50c6f73804816b9318e27de39741158c4ad1309497138f666",
+        "04af41e8b4b32379f8abafb631be1adc075f3f7ccc3f799064f67cbf91dc76d3",
+        "c47faf4eae8ddc669e85a1c815e1f63f0e4c7198054ebfc7559bf6c109744f97",
+        "e2e963c714cee5117bdefeeb193283949ca1d8334dff304897235f8bc6613f7a",
+        "bcd958a55f2d29b364cef2b6c2bfac8163c0af5b221acc7c7c18fee93799af8a",
+        "250137cf77cfaa1ffffacf8f7e2509705aa67ebf6e953c3191ed025e1d0cf65a",
+        "caae95963c5bd9500e8ad548573aaa4b1e07dd386e526b9897a3a0c7f4875f57"
+      ]
+    },
+    {
+      "method": "er",
+      "commit": "37a7aeb4ecf87e5f9627c0cc513c128386a489c6",
+      "inference_sha256": "8824205cfd734a010c720a0f37a9a0ead3fa13503047335ff275ad52800d2b6c",
+      "seed": 123456789,
+      "total_counts": {
+        "agent_decisions": 128,
+        "raw_frames": 512,
+        "collected_transitions": 128,
+        "wm_online_updates": 16,
+        "actor_updates": 16,
+        "critic_updates": 16,
+        "imagined_transitions": 192,
+        "reset_frames": 0,
+        "eval_reset_frames": 0,
+        "eval_decisions": 9027,
+        "eval_raw_frames": 36095,
+        "eval_episodes": 36
+      },
+      "reread": {
+        "eval_reset_frames": 0,
+        "eval_decisions": 2088,
+        "eval_raw_frames": 8348,
+        "eval_episodes": 8
+      },
+      "identical_live_episodes": 8,
+      "live_differences": [],
+      "sha256": {
+        "coom-er/boundaries.json": "fb27ceee7c4a5b576085a847e4d8aed746dc86af6e4e83b52ba4090ba2e92df3",
+        "coom-er-reread/evaluation.json": "afa88da9c8692d28da0a6eab3ba67c139b3ed2fc68b956d82d66a3757eb9f5ac",
+        "coom-er/summary.json": "220e1bba78ccf1c52c4148182e9a7c9170a7da7cdea949a95fbbeb2bd2906a60",
+        "coom-er-reread/summary.json": "25901b96701df15036c9a630cf444169b4a177b660e8519060f225215f48a845",
+        "coom-er/manifest.json": "1142ff2472da89bbb1c6b041346d38932a243d7f43084991b6ec452800c4696b",
+        "coom-er-reread/manifest.json": "cf5c7a6c6b467e34a2c2c5223dcdf1117df3948adb15efbddbacf916f30c26bc"
+      },
+      "fixed_input_decisions": [
+        250,
+        250,
+        243,
+        151,
+        625,
+        160,
+        313,
+        96
+      ],
+      "policy_input_sha256": [
+        "848fe3a80751579b40a882700c6eebae05ca30b4e4cea96ed00475be3b404930",
+        "1f7b7ca1e02d083a92c7ff7f5a9773a1d5ac02f734345f694ea6271be13afdc7",
+        "31e6ac7126d990c03ec54873f860e00a564237e3cbafd974a98890e138059f73",
+        "fcbfe40f8e10b8885d54a30c4eb3b61cb6643fabe995a4f0274048cdf134809e",
+        "95dbec41127463fe6c521b50171d26f03a029c4ee209cf6dc22f67bb2d5fc99f",
+        "4cd063ce516ead7f7b72ec4e1ea62bfd6e178a98fc13dc94ac2abfeccf01f7d9",
+        "cc7eb0532424b4b2ef88ebc5ebfeb445f20815fa6b517d8e8a79141edffe7bab",
+        "b780de0d748c14c243431a8c277a0bfdd1fb373ac93bd1b347544a6573e9feed"
+      ]
+    },
+    {
+      "method": "ewc",
+      "commit": "37a7aeb4ecf87e5f9627c0cc513c128386a489c6",
+      "inference_sha256": "f9082d20c9f340d0a83ba0ef9e33afbd2f23266bd14e97e7f1c96bc45105a9d8",
+      "seed": 123456789,
+      "total_counts": {
+        "agent_decisions": 128,
+        "raw_frames": 512,
+        "collected_transitions": 128,
+        "wm_online_updates": 16,
+        "actor_updates": 16,
+        "critic_updates": 16,
+        "imagined_transitions": 192,
+        "reset_frames": 0,
+        "fisher_batches": 8,
+        "eval_reset_frames": 0,
+        "eval_decisions": 8856,
+        "eval_raw_frames": 35402,
+        "eval_episodes": 36
+      },
+      "reread": {
+        "eval_reset_frames": 0,
+        "eval_decisions": 2055,
+        "eval_raw_frames": 8217,
+        "eval_episodes": 8
+      },
+      "identical_live_episodes": 8,
+      "live_differences": [],
+      "sha256": {
+        "coom-ewc/boundaries.json": "5251052f7522d5f973c2d5e52604705291131c59fe03ced8a0f3e575c9922576",
+        "coom-ewc-reread/evaluation.json": "63804e0bd7990ccca9ccdf5503b7301d4e762d4074bbc31f7d9cb7529667056f",
+        "coom-ewc/summary.json": "e501ba8702798344b6f97b15907221223d1380b97b1fe7096a66fa3b42fa46c3",
+        "coom-ewc-reread/summary.json": "7f6f010a9cb9438e2b08738ee16d4bb8f1026f34a42a64b4d532acc49102f306",
+        "coom-ewc/manifest.json": "65f9adf0d86cfc9f4d5f0dd9e920e84e81fc781c4d1ecf898c800eb5274629d9",
+        "coom-ewc-reread/manifest.json": "7cf49261c9ffa6a167583308c740bdc4d2ca0bef5bb6ca9abe06ecd9d1a549d4"
+      },
+      "fixed_input_decisions": [
+        250,
+        250,
+        193,
+        168,
+        625,
+        160,
+        313,
+        96
+      ],
+      "policy_input_sha256": [
+        "848fe3a80751579b40a882700c6eebae05ca30b4e4cea96ed00475be3b404930",
+        "770006e27182019a4759bd2b075c001922c1786745a2223381ceeb5223ec9d32",
+        "662d95c4cc2f756095e824b512a1699255a164376085ec97ef75f7db3c2f01bb",
+        "121797090f18fcc1c2474933e205ea4e960d429e77ef6f48765847c70e4879f9",
+        "ab59c90b55e1a1a11114fb16594a48b83f4003c355fa5859ae277fffaf54b7ed",
+        "636683705a80114c1d1bde00b55b5f0a3d08a768c5b3cf6274cd611b997b6dc0",
+        "62f5874f7730e4d8b4e4f96b94b58669d7356be99c074931a45f95613fffb83c",
+        "286ca84fb3c03a62de13cc66ec749acfc541c95a3b07eae39c63ba56095c2046"
+      ]
+    },
+    {
+      "method": "packnet",
+      "commit": "37a7aeb4ecf87e5f9627c0cc513c128386a489c6",
+      "inference_sha256": "d290fb68828a8b5824679c3e447faf8422ee1ed985bbca3efbdf724a7a32843f",
+      "seed": 123456789,
+      "total_counts": {
+        "agent_decisions": 128,
+        "raw_frames": 512,
+        "collected_transitions": 128,
+        "wm_online_updates": 16,
+        "actor_updates": 16,
+        "critic_updates": 16,
+        "imagined_transitions": 192,
+        "reset_frames": 0,
+        "packnet_recovery_updates": 8,
+        "eval_reset_frames": 0,
+        "eval_decisions": 8192,
+        "eval_raw_frames": 32753,
+        "eval_episodes": 36
+      },
+      "reread": {
+        "eval_reset_frames": 0,
+        "eval_decisions": 2043,
+        "eval_raw_frames": 8168,
+        "eval_episodes": 8
+      },
+      "identical_live_episodes": 6,
+      "live_differences": [
+        {
+          "task": "pitfall",
+          "original": {
+            "seed": 1710746192,
+            "raw_return": 17.72313690185547,
+            "decisions": 250,
+            "raw_frames": 1000,
+            "terminal": true,
+            "truncated": false,
+            "capped": false,
+            "success": 0.12263068096454327,
+            "success_metric": 35941.988525390625,
+            "route": 0
+          },
+          "reload": {
+            "seed": 1710746192,
+            "raw_return": 17.668907165527344,
+            "decisions": 250,
+            "raw_frames": 1000,
+            "terminal": true,
+            "truncated": false,
+            "capped": false,
+            "success": 0.12262331096942608,
+            "success_metric": 35941.03042602539,
+            "route": 0
+          }
+        },
+        {
+          "task": "floor_is_lava",
+          "original": {
+            "seed": 1302595631,
+            "raw_return": 8.500000000000014,
+            "decisions": 196,
+            "raw_frames": 784,
+            "terminal": true,
+            "truncated": false,
+            "capped": false,
+            "success": 0.04666666666666667,
+            "success_metric": 784.0,
+            "route": 3
+          },
+          "reload": {
+            "seed": 1302595631,
+            "raw_return": 9.200000000000014,
+            "decisions": 198,
+            "raw_frames": 792,
+            "terminal": true,
+            "truncated": false,
+            "capped": false,
+            "success": 0.051111111111111114,
+            "success_metric": 792.0,
+            "route": 3
+          }
+        }
+      ],
+      "sha256": {
+        "coom-packnet/boundaries.json": "a10c93d6cdc85246df8a516c9c21a6f8ff5d297fde7f01c35a1ee81f3510abdf",
+        "coom-packnet-reread/evaluation.json": "847c162f86daf144b443ba019ae4619d3e116ae2b3a78445610695e8a5c3d4c3",
+        "coom-packnet/summary.json": "3507ce2038815c21c6f7c5ca8db4194c3851f448e8fb139bc81e4e3dfe3b7f5b",
+        "coom-packnet-reread/summary.json": "0815d65f7ea3d0a84e5795d8c5d77e38d818747ac0048fbcc8121cd650eeeeda",
+        "coom-packnet/manifest.json": "12f6285650112a11c637b4234f4ddb5654ea7b7e59551510d2736730ca7a89a9",
+        "coom-packnet-reread/manifest.json": "29f31fbf6ea918fdbfa3026647d01da69a0467b880a393196b890d458f8bc03f"
+      },
+      "fixed_input_decisions": [
+        250,
+        250,
+        151,
+        196,
+        625,
+        160,
+        313,
+        96
+      ],
+      "policy_input_sha256": [
+        "8f9a77a25eea54b4bec88b1d0e63a9607571c1bc6ccfa66d4a40bf9cc6eb8e89",
+        "9c8b51671cea9efaffce0cecc99ecd6b09ea0e0a23f53d3ea68bc88ccfc1a279",
+        "bc156debee6423198d398c4f141fdaf23e42fab340032395b03ade14e5b3ec72",
+        "c499bc86d35c3ccdfde9be5682837170f4900c010adbb780b1531f4f0378db36",
+        "6cc64c77214468dd78f30d799e448973047e5d6db46710f691463ee01ecdfa0a",
+        "bff82ec0565f62ee84987007e9d85a785dc7d0f4b250b7906a744741e646679c",
+        "feac46aed404a2b83732c2964ec4090125f5c5080ac83e7ac40b3a910b5019e3",
+        "f55ed269da38f077ec4a46f41c5f8ea1c0fd8da8613efb205b8f098afb2face3"
+      ]
+    },
+    {
+      "method": "dream_rehearsal",
+      "commit": "37a7aeb4ecf87e5f9627c0cc513c128386a489c6",
+      "inference_sha256": "af4755425df9410c71b430f8d40630e36e4a3dad34347309f713906e704ff43b",
+      "seed": 123456789,
+      "total_counts": {
+        "agent_decisions": 128,
+        "raw_frames": 512,
+        "collected_transitions": 128,
+        "wm_online_updates": 16,
+        "actor_updates": 16,
+        "critic_updates": 16,
+        "imagined_transitions": 192,
+        "reset_frames": 0,
+        "eval_reset_frames": 0,
+        "eval_decisions": 8548,
+        "eval_raw_frames": 34183,
+        "eval_episodes": 36,
+        "extra_actor_updates": 28,
+        "rehearsal_trajectories": 224,
+        "rehearsal_imagined_transitions": 672
+      },
+      "reread": {
+        "eval_reset_frames": 0,
+        "eval_decisions": 1954,
+        "eval_raw_frames": 7814,
+        "eval_episodes": 8
+      },
+      "identical_live_episodes": 8,
+      "live_differences": [],
+      "sha256": {
+        "coom-dream_rehearsal/boundaries.json": "f5324bece60a87a9a4c886a33a7054f3022ead18b0ee6b8e550a6f784863c4fe",
+        "coom-dream_rehearsal-reread/evaluation.json": "62a87fd42632234c1db7cf0b496d8c72c87ffa2f8ca26e7bc2f2556cd738c97d",
+        "coom-dream_rehearsal/summary.json": "e98d589b71835ed3d88e69e841e0b507bdadd76ea097e15416538b30d7a771d3",
+        "coom-dream_rehearsal-reread/summary.json": "82e0dc3964f17764b5f84298bc4f94132bf3d2af511b82d2d8694a7e9c99a666",
+        "coom-dream_rehearsal/manifest.json": "2b63ab928ffea7a980186876cb30ab0265e9acc252bfe073eae892f635f4c6fd",
+        "coom-dream_rehearsal-reread/manifest.json": "766d4c5eeb770d0d7a3d173d313a44cfad702f889819deef11e502e9d0242aa0"
+      },
+      "fixed_input_decisions": [
+        250,
+        250,
+        109,
+        151,
+        625,
+        160,
+        313,
+        96
+      ],
+      "policy_input_sha256": [
+        "42d274f870e43136b012e179a13d4eb6382d0f62f3087a3b7eb2734e5146abe3",
+        "02484ca89a3f6b6bbeff02a6375bd3503d7dc37bfb430c146ec5a3f527917ea4",
+        "7d3a2c60e08286353b9ca84a83fcddfc64a51a41357375d9d96ab3752b061a5d",
+        "3741ed298a11ca81a7be5fb1d85eb34906ddbd44882674bb1df8f505dd15a274",
+        "4ac506a88c69c9924299f1ba249af3c1fe1240be4c0480d5c961963c335bf98f",
+        "f824cbb812efab68495f32e4626f1c3f3781fd4d6823b24b9fe58a18baac973a",
+        "898efdaba286e5da945c26178965af526530ad449595c65d5112dc2fb96ee048",
+        "f2a89a34747be5461e93e9313ac92a9816a6e443b6fc6b8aaa0d23f3accebca4"
+      ]
+    },
+    {
+      "method": "pwm",
+      "commit": "37a7aeb4ecf87e5f9627c0cc513c128386a489c6",
+      "inference_sha256": "41108be1b8e186f9d343032e9ce4abad4a90a70c1758c577447f029e575e0197",
+      "seed": 123456789,
+      "total_counts": {
+        "agent_decisions": 128,
+        "raw_frames": 512,
+        "collected_transitions": 128,
+        "wm_online_updates": 16,
+        "critic_updates": 16,
+        "actor_updates": 16,
+        "planning_transitions": 12288,
+        "reset_frames": 0,
+        "eval_reset_frames": 0,
+        "eval_decisions": 9218,
+        "eval_raw_frames": 36859,
+        "eval_episodes": 36
+      },
+      "reread": {
+        "eval_reset_frames": 0,
+        "eval_decisions": 2109,
+        "eval_raw_frames": 8433,
+        "eval_episodes": 8
+      },
+      "identical_live_episodes": 7,
+      "live_differences": [
+        {
+          "task": "pitfall",
+          "original": {
+            "seed": 1710746192,
+            "raw_return": 23.441073608398433,
+            "decisions": 249,
+            "raw_frames": 995,
+            "terminal": true,
+            "truncated": false,
+            "capped": false,
+            "success": 0.21923458533653847,
+            "success_metric": 48500.49609375,
+            "route": 0
+          },
+          "reload": {
+            "seed": 1710746192,
+            "raw_return": 24.441073608398433,
+            "decisions": 250,
+            "raw_frames": 1000,
+            "terminal": true,
+            "truncated": false,
+            "capped": false,
+            "success": 0.22437396017221303,
+            "success_metric": 49168.614822387695,
+            "route": 0
+          }
+        }
+      ],
+      "sha256": {
+        "coom-pwm/boundaries.json": "835cc5cd93c152805fb164400e47ebb85e934251b09ee37bb7f7e240681e81b1",
+        "coom-pwm-reread/evaluation.json": "8c90fd97b4f5e233735f8172ed8b42f82b175056420703ef492cd639b527659d",
+        "coom-pwm/summary.json": "1f9e78524fa7071084ef65bcf7e9702cff16b7d22a4f7945ea3c7575a990989f",
+        "coom-pwm-reread/summary.json": "453dd1c1c5ba3c7caf11cb2afbe54e7370a3f10f56021d033eaf18324c895fdd",
+        "coom-pwm/manifest.json": "fb892afba14acde905800ede070f46249a421371ddd21fd734035d16709cbe8d",
+        "coom-pwm-reread/manifest.json": "51ceefb5ef5cd88984e4b01ceb440399e18eb148aad314a8d59b00c780f01bd5"
+      },
+      "fixed_input_decisions": [
+        249,
+        250,
+        235,
+        156,
+        625,
+        184,
+        313,
+        96
+      ],
+      "policy_input_sha256": [
+        "538d068976d39e63b5bac5cda74ac53a68ea96c291d1e52777a8ccc3c83059c6",
+        "94c3d3e106e2d03aba794281ed2562bd01ed441d883d507c500ecbf5eecaaf44",
+        "79bd725c0cd016276b02b05816e2d8d03c4d87b6f2bb52c1dc6ab205fae7086d",
+        "2b066fb8af4edef884e0d6202877cf7ca5644223ee6c8e41011e117efa46b03f",
+        "2b853aa73c6bb287e4a7bbc3d6157f25da8ae41e8e81ff40391bd265d6742196",
+        "58f41b31aa47ae184ab8ca1ade2ef906fd75976f30fd7dc325b777658a3ecba8",
+        "f4a3a20d75ad6c0656452796d60a466a23adb6960af3b9e061d7e9c304e97eea",
+        "690f1d5a8ef40f4fd3c5d99c6ed69367dc338c2cd6784e0256851c43aef798ba"
+      ]
+    },
+    {
+      "method": "awm",
+      "commit": "37a7aeb4ecf87e5f9627c0cc513c128386a489c6",
+      "inference_sha256": "bb5d0f09d70c5027d89c80b101ae41d21169d50db0f24948ba14b282572cc135",
+      "seed": 123456789,
+      "total_counts": {
+        "agent_decisions": 128,
+        "raw_frames": 512,
+        "collected_transitions": 128,
+        "wm_online_updates": 16,
+        "actor_updates": 16,
+        "critic_updates": 16,
+        "imagined_transitions": 192,
+        "reset_frames": 0,
+        "selection_reset_frames": 0,
+        "selection_decisions": 17624,
+        "selection_raw_frames": 70448,
+        "selection_episodes": 72,
+        "awm_consolidation_updates": 8,
+        "compress_reset_frames": 0,
+        "compress_decisions": 7495,
+        "compress_raw_frames": 29965,
+        "compress_episodes": 40,
+        "awm_compression_updates": 32,
+        "eval_reset_frames": 0,
+        "eval_decisions": 7806,
+        "eval_raw_frames": 31202,
+        "eval_episodes": 36
+      },
+      "reread": {
+        "eval_reset_frames": 0,
+        "eval_decisions": 1742,
+        "eval_raw_frames": 6965,
+        "eval_episodes": 8
+      },
+      "identical_live_episodes": 8,
+      "live_differences": [],
+      "sha256": {
+        "coom-awm/boundaries.json": "cfdd1927873f2baaf9a2747bf75f6194d64c849be66ccda24ac16784f83e4cc2",
+        "coom-awm-reread/evaluation.json": "b5f703ff59e62a7a9495f20196e378371256bc37b52e6f8cd90613e20d421c26",
+        "coom-awm/summary.json": "154026fa7f5189e93c9f0243516966a9730872ac60b802889415d863f4876cf3",
+        "coom-awm-reread/summary.json": "4d1e3fa8afd82e179dcdb3b4fab9ab6efece9e34972a49ee0e6c063ab26a2102",
+        "coom-awm/manifest.json": "ea4c15d0c0f5fb28c1f84a22d1acbef4e3920515df55e247096f25fa9d7007c9",
+        "coom-awm-reread/manifest.json": "e50bc5837c920f93b26b6043a2dab0ac1721a466385e49a09e1c7caf6ca3cbf6"
+      },
+      "fixed_input_decisions": [
+        38,
+        250,
+        109,
+        151,
+        625,
+        160,
+        313,
+        96
+      ],
+      "policy_input_sha256": [
+        "a2fa125f945d4dfe729d62583d55432a19a5b0ae379737cfaa20d6f55a6ca921",
+        "f4e75a8d305bb58a88fb6b48d7be381731a8e8649d2069af5257287763285fd0",
+        "df6672d5fd763650ea0ad3bcbf799f67b56d0d6c1a658966ab1337c77de28ba5",
+        "5ac2f0c0f446d8aa82488956fe43411fc49f51690c35af8ba201ff4e02deb667",
+        "fc6dcca2bc00cbce82d14e51df8df4990857c8b9c34ad1df602776216135bb3f",
+        "ee6f97849fa9e99e40d3e98e0d0599e989f68cc87a11f912e9bbb22303575a85",
+        "4b3510bf873e52e2277cb81254f2b12b373e099fce49834e1cf4878cd8efe515",
+        "06e5696be87c8d00b609a6060e7f4c85eeb6157c0691d77105c89a1f10c0b5af"
+      ]
+    }
+  ],
+  "diagnostics": [
+    {
+      "method": "dv3",
+      "commit": "abffb4d765c3210eb4e8990457c23d44048af256",
+      "first_difference_zero_based": {
+        "rgb_sha256": 78,
+        "action": 107,
+        "reward": 107,
+        "frames": null,
+        "route": null
+      },
+      "returns": [
+        19.047410583496085,
+        3.1796081542968735,
+        3.1796081542968735,
+        3.1796081542968735
+      ],
+      "sha256": [
+        "307ff7d98b4deae9d1da29a3f173a6b34a54653ba16b6eb54d2287d68267b68a",
+        "f25fbcf02679ead84ba2f04c1d62b8529141ecd7c5b5cbfb24cc43d84a3160aa",
+        "f25fbcf02679ead84ba2f04c1d62b8529141ecd7c5b5cbfb24cc43d84a3160aa",
+        "773a72d5ac25d778f8c6b88f57df78bf58127d137fd08804f6fb0c27a4376b00"
+      ]
+    },
+    {
+      "method": "pwm",
+      "commit": "abffb4d765c3210eb4e8990457c23d44048af256",
+      "first_difference_zero_based": {
+        "rgb_sha256": 17,
+        "action": 229,
+        "reward": 248,
+        "frames": 248,
+        "route": null
+      },
+      "returns": [
+        24.441073608398433,
+        23.441073608398433,
+        23.441073608398433,
+        23.441073608398433
+      ],
+      "sha256": [
+        "0ded54c5b9faf0758731f49cd4dd18cc0ff47f56d59855d11aea8341c263a4b8",
+        "734fadb038581635811eca291dd98d869e6a34a98c02aabae57cc22fab359519",
+        "734fadb038581635811eca291dd98d869e6a34a98c02aabae57cc22fab359519",
+        "734fadb038581635811eca291dd98d869e6a34a98c02aabae57cc22fab359519"
+      ]
+    }
+  ]
+}

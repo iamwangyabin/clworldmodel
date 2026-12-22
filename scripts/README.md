@@ -4,6 +4,15 @@ This directory contains runnable launchers and offline analysis tools. Test
 modules live in the repository-level `tests/` directory so this folder only
 contains experiment-facing code.
 
+## Three paper benchmarks
+
+- [run_paper_suite.py](run_paper_suite.py) runs one cell or reloads its
+  inference snapshot. See [the shared protocol](../docs/protocols/paper_suite_v2.md)
+  for the environment pins, profiles and validation procedure.
+- [audit_paper_suite.py](audit_paper_suite.py) checks the complete 24-cell
+  smoke matrix and optionally compares CO8 final evaluations with independent
+  snapshot reads. See the [execution record](../docs/experiments/paper_suite_smoke_20261222.md).
+
 ## Retained launchers (cleanup in progress)
 
 - `run_arrow_ar50_atari.py`: ARROW-50 with MLP behavior.

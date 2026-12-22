@@ -14,8 +14,9 @@ benchmark's native actions, task order, budgets and result provenance.
 ## Consequences
 
 The [paper plan](../experiments/AWM_AUTOROUTE_PAPER_PLAN.md) tracks this extension
-separately. The training schedule, seeds, baseline variants, and budgets await
-review. The existing 57 training units retain their original definition.
+separately. The user approved the eight methods in section 2.4. The
+[PaperSuite-v3](../protocols/paper_suite_v2.md) schedule and adaptations
+are registered as execution checks. Formal budgets and seeds await review. The existing 57 training units retain their original definition.
 An external method that selects parameters by task ID requires a separate
 task-aware diagnostic or a documented inference mechanism for the main comparison.
 No change to the maintained AWM-AutoRoute v4 router is implied.
