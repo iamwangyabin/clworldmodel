@@ -54,18 +54,28 @@ def musa_evidence(manifest: dict, summary: dict) -> dict:
             "peak_musa_bytes": summary["peak_musa_bytes"]}
 
 
-def inspect_cell(path: Path, suite: str, method: str, device: str = "cuda") -> dict:
+def inspect_cell(path: Path, suite: str, method: str, device: str = "cuda",
+                 compute_dtype: str = "float32") -> dict:
     manifest = json.loads((path / "manifest.json").read_text())
     summary = json.loads((path / "summary.json").read_text())
     rows = json.loads((path / "boundaries.json").read_text())
     updates = [json.loads(line) for line in (path / "updates.jsonl").read_text().splitlines()]
     git, cfg = manifest["git"], manifest["config"]
     count, actions = COURSES[suite]
+    prefix = "PaperSuite-v3"
+    if compute_dtype == "bfloat16":
+        prefix += "-bf16"
+        proof = json.loads((path / "precision.json").read_text())
+        check(set(proof) == {"world", "actor", "critic"} and all(
+            layer["output"] == "torch.bfloat16" and layer["weight"] == "torch.float32"
+            and layer["device"].split(":")[0] == device for layer in proof.values()),
+            f"{path}: missing BF16 training evidence")
     check(git["upstream"] and not git["dirty"] and git["ahead"] == git["behind"] == 0,
           f"{path}: unsynchronized source")
     check(cfg["suite"] == suite and cfg["method"] == method and cfg["profile"] == "smoke"
           and cfg["course"]["actions"] == actions and cfg["device"] == device
-          and cfg["protocol"] == f"PaperSuite-v3-{suite}-smoke", f"{path}: wrong cell")
+          and cfg.get("compute_dtype", "float32") == compute_dtype
+          and cfg["protocol"] == f"{prefix}-{suite}-smoke", f"{path}: wrong cell")
     check(summary["complete"] and not (path / "failure.json").exists(), f"{path}: incomplete")
     check(len(rows) == count and len(updates) == 2 * count, f"{path}: wrong schedule")
     counters = summary["counts"]
@@ -240,6 +250,7 @@ def main():
     parser.add_argument("directory", type=Path, help="Parent of <suite>-<method> run directories")
     parser.add_argument("--device", choices=("cuda", "musa"), default="cuda",
                         help="Required backend of the entire smoke and storage matrices")
+    parser.add_argument("--compute-dtype", choices=("float32", "bfloat16"), default="float32")
     parser.add_argument("--natural", type=Path, help="Parent of CO8 verify and reread runs")
     parser.add_argument("--natural-controls", type=Path, help="CO8 verification of the six additional controls")
     parser.add_argument("--storage", type=Path, help="Additional full matrix with runtime replay measurements")
@@ -253,13 +264,13 @@ def main():
     if args.natural_controls and not args.natural:
         parser.error("--natural-controls requires --natural")
     root = ROOT / args.directory
-    cells = [inspect_cell(root / f"{suite}-{method}", suite, method, args.device)
+    cells = [inspect_cell(root / f"{suite}-{method}", suite, method, args.device, args.compute_dtype)
              for suite in COURSES for method in METHODS]
     check(len({c["commit"] for c in cells}) == 1, "Mixed training revisions")
     check(len({c["seed"] for c in cells}) == 1, "Mixed seed set")
-    report = {"scope": "execution smoke only", "checked": len(cells), "cells": cells}
+    report = {"scope": "execution smoke only", "compute_dtype": args.compute_dtype, "checked": len(cells), "cells": cells}
     if args.storage:
-        storage = [inspect_cell(ROOT / args.storage / f"{s}-{m}", s, m, args.device)
+        storage = [inspect_cell(ROOT / args.storage / f"{s}-{m}", s, m, args.device, args.compute_dtype)
                    for s in COURSES for m in METHODS]
         check(len({c["commit"] for c in storage}) == 1 and all(c["replay"] is not None for c in storage),
               "Missing replay measurements or mixed revisions")

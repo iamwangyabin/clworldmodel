@@ -17,6 +17,7 @@ from torch.nn import functional as F
 
 from ..evaluation.metrics import boundary_retention
 from .envs import open_task
+from ..precision import autocast_context
 from .spec import Experiment
 
 
@@ -62,7 +63,7 @@ def evaluate(agent, task, counts, split="eval", policy=None, *, trace=None, inpu
     spec = agent.spec
     b = spec.budget
     episodes = []
-    with frozen(agent):
+    with frozen(agent), autocast_context(agent.spec.device, agent.spec.compute_dtype):
         for episode in range(b.eval_episodes):
             seed = spec.seed_for(split, task, episode)
             random.seed(seed)
@@ -125,6 +126,39 @@ def replay_usage(agent) -> dict[str, int]:
     }
 
 
+@contextmanager
+def verify_precision(groups: dict[str, torch.nn.Module]):
+    """Witness one gradient-bearing BF16 operator per network on the real update."""
+    evidence = {}
+    handles = {name: [] for name in groups}
+
+    def remove(name):
+        while handles[name]:
+            handles[name].pop().remove()
+
+    def observe(name, path):
+        def record(layer, inputs, output):
+            if (torch.is_grad_enabled() and output.requires_grad
+                    and output.dtype == torch.bfloat16 and layer.weight.dtype == torch.float32):
+                evidence[name] = dict(module=path, output=str(output.dtype),
+                                      weight=str(layer.weight.dtype), device=str(output.device))
+                remove(name)
+        return record
+
+    try:
+        for name, network in groups.items():
+            for path, layer in network.named_modules():
+                if isinstance(layer, (torch.nn.Conv2d, torch.nn.Linear)):
+                    handles[name].append(layer.register_forward_hook(observe(name, path)))
+        yield evidence
+        missing = sorted(groups.keys() - evidence.keys())
+        if missing:
+            raise RuntimeError(f"Missing BF16 training outputs for {missing}")
+    finally:
+        for name in groups:
+            remove(name)
+
+
 def train_stage(agent, task, counts, out):
     spec = agent.spec
     b = spec.budget
@@ -135,25 +169,30 @@ def train_stage(agent, task, counts, out):
         act = agent.policy(True)
         for block in range(b.blocks):
             raw = 0.
-            for _ in range(b.decisions // b.length):
-                images, actions, rewards, terminals, starts = [], [], [], [], []
-                for _ in range(b.length):
-                    with torch.no_grad():
+            with torch.no_grad(), autocast_context(spec.device, spec.compute_dtype):
+                for _ in range(b.decisions // b.length):
+                    images, actions, rewards, terminals, starts = [], [], [], [], []
+                    for _ in range(b.length):
                         action = act(frame, first)
-                    new, reward, term, trunc, info = env.step(action)
-                    raw += float(reward)
-                    counts["agent_decisions"] += 1
-                    counts["raw_frames"] += info["raw_frames"]
-                    images.append((frame if term and not spec.course.episode_image_available else new).copy())
-                    actions.append(action)
-                    rewards.append(float(reward) * spec.course.reward_scale[task])
-                    terminals.append(bool(term))
-                    starts.append(first)
-                    first = bool(term or trunc)
-                    frame = env.reset()[0] if first else new
-                agent.observe(sequence(images, actions, rewards, terminals, starts, spec.course.actions))
-                counts["collected_transitions"] += b.length
-            metrics = agent.learn(block, counts)
+                        new, reward, term, trunc, info = env.step(action)
+                        raw += float(reward)
+                        counts["agent_decisions"] += 1
+                        counts["raw_frames"] += info["raw_frames"]
+                        images.append((frame if term and not spec.course.episode_image_available else new).copy())
+                        actions.append(action)
+                        rewards.append(float(reward) * spec.course.reward_scale[task])
+                        terminals.append(bool(term))
+                        starts.append(first)
+                        first = bool(term or trunc)
+                        frame = env.reset()[0] if first else new
+                    agent.observe(sequence(images, actions, rewards, terminals, starts, spec.course.actions))
+                    counts["collected_transitions"] += b.length
+            if task == block == 0 and spec.compute_dtype == "bfloat16":
+                with verify_precision(agent.precision_modules()) as evidence:
+                    metrics = agent.learn(block, counts)
+                write(out / "precision.json", evidence)
+            else:
+                metrics = agent.learn(block, counts)
             with (out / "updates.jsonl").open("a") as log:
                 log.write(json.dumps(dict(stage=task, block=block, raw_reward_sum=raw,
                                           counters=dict(counts), **metrics), allow_nan=False) + "\n")
@@ -252,7 +291,7 @@ def replay_inputs(agent, index: int, path: Path, expected_sha: str) -> int:
     if (len(images) == 0 or images.shape != (len(images), 64, 64, 3) or images.dtype != np.uint8
             or actions.shape != routes.shape or actions.shape != (len(images),)):
         raise ValueError(f"Invalid recorded policy inputs for task {index}")
-    with frozen(agent):
+    with frozen(agent), autocast_context(agent.spec.device, agent.spec.compute_dtype):
         seed = agent.spec.seed_for("eval", index)
         random.seed(seed)
         np.random.seed(seed)

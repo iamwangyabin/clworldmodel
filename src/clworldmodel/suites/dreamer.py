@@ -5,6 +5,7 @@ from __future__ import annotations
 import torch
 from torch.nn import functional as F
 
+from ..precision import autocast_context
 from .spec import Experiment
 
 
@@ -35,7 +36,7 @@ class Dreamer:
         b = spec.budget
         self.device = torch.device(spec.device)
         self.wm = WorldModel(3, (32, 32), spec.course.actions, b.model_width,
-                             b.depth, b.model_width, 2).to(self.device)
+                             b.depth, b.model_width, 2, compute_dtype=spec.compute_dtype).to(self.device)
         self.optimizer = torch.optim.Adam(self.wm.parameters(), lr=spec.wm_lr)
         self.aco = build_actor_critic_opt(self.wm, lr=spec.ac_lr)
         self.replay = build_replay(spec)
@@ -69,7 +70,8 @@ class Dreamer:
     def learn_world(self):
         b = self.spec.budget
         batch = self.replay.minibatch(b.batch_time, b.batch_size, mb_device=self.device)
-        loss = self.world_objective(batch)
+        with autocast_context(self.device, self.spec.compute_dtype):
+            loss = self.world_objective(batch)
         self.optimizer.zero_grad(set_to_none=True)
         loss.backward()
         torch.nn.utils.clip_grad_norm_(self.wm.parameters(), 1000., error_if_nonfinite=True)
@@ -109,6 +111,9 @@ class Dreamer:
 
     def boundary(self, validate, counts):
         return {}
+
+    def precision_modules(self):
+        return {"world": self.wm, "actor": self.aco.ac.actor, "critic": self.aco.ac.critic}
 
     def modules(self):
         return {"wm": self.wm, "actor_critic": self.aco.ac}

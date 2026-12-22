@@ -10,6 +10,7 @@ import torch
 from torch import nn
 from torch.nn.utils import parametrize
 
+from ..precision import autocast_context
 from .dreamer import Dreamer, pixels
 
 
@@ -181,7 +182,7 @@ class PrivateHeads(Dreamer):
             try:
                 _, z, h = self.wm.rssm(z, a, h, pixels(frame, self.device),
                                       z.new_tensor([[float(reset)]]), stochastic=stochastic)
-                logits = self.actors[route].actor(zh_to_ac_state(z, h))
+                logits = self.actors[route].actor(zh_to_ac_state(z, h)).float()
                 selected = torch.distributions.Categorical(logits=logits).sample() if stochastic else logits.argmax(-1)
                 previous = int(selected.item())
                 return previous
@@ -211,7 +212,8 @@ class PrivateHeads(Dreamer):
             n = options["fisher_batches"]
             for _ in range(n):
                 data = self.replay.minibatch(b.batch_time, b.batch_size, mb_device=self.device)
-                loss = self.wm.compute_loss(*data)[0]
+                with autocast_context(self.device, self.spec.compute_dtype):
+                    loss = self.wm.compute_loss(*data)[0]
                 gradients = torch.autograd.grad(loss, tuple(params.values()))
                 for key, grad in zip(params, gradients):
                     snapshot[key][1].addcmul_(grad, grad, value=1. / n)

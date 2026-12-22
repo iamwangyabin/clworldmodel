@@ -60,12 +60,17 @@ class Experiment:
     device: str = "cuda"
     wm_lr: float = 1.e-4
     ac_lr: float = 1.e-4
+    compute_dtype: str = "float32"
 
     def __post_init__(self):
         if self.suite not in COURSES or self.method not in METHODS:
             raise ValueError("Unsupported suite or method")
         if self.profile not in PROFILES or self.device not in DEVICES:
             raise ValueError("Invalid profile or device")
+        if self.compute_dtype not in ("float32", "bfloat16"):
+            raise ValueError("Invalid compute dtype")
+        if self.compute_dtype == "bfloat16" and self.device == "cpu":
+            raise ValueError("PaperSuite BF16 requires a CUDA or MUSA accelerator")
         if type(self.seed) is not int or not 0 <= self.seed < 2**32:
             raise ValueError("Require a uint32 seed")
         if self.wm_lr != 1.e-4 or self.ac_lr != 1.e-4:
@@ -95,7 +100,7 @@ class Experiment:
     def options(self) -> dict:
         pilot = self.profile == "pilot"
         if self.method == "awm":
-            return dict(router_version=4, uses_shared_prediction_heads=True, compute_dtype="float32",
+            return dict(router_version=4, uses_shared_prediction_heads=True, compute_dtype=self.compute_dtype,
                         mb_n_size=self.budget.batch_size, memory_batch_n=self.budget.batch_size // 4,
                         current_batch_n=self.budget.batch_size * 3 // 4, first_task_shared_core_lr=.0002,
                         task_private_lr=.0002, task_route_lr=.001, memory_loss_scale=1.,
@@ -130,8 +135,17 @@ class Experiment:
         count = len(self.course.tasks)
         pixels = 64 * 64 * 3
         transition_bytes = pixels + 4 * (self.course.actions + 3)
+        fields = asdict(self)
+        protocol = "PaperSuite-v3"
+        if self.compute_dtype == "float32":
+            # Preserve strict snapshot equality for the original protocol.
+            fields.pop("compute_dtype")
+        else:
+            protocol += "-bf16"
+            fields["precision"] = dict(autocast="bfloat16", parameters="float32",
+                                       optimizer="float32", gradient_scaling=False)
         return {
-            **asdict(self), "protocol": f"PaperSuite-v3-{self.suite}-{self.profile}",
+            **fields, "protocol": f"{protocol}-{self.suite}-{self.profile}",
             "classification": "pilot" if self.profile == "pilot" else "smoke",
             "options": self.options, "course": asdict(self.course), "budget_per_block": asdict(b),
             "decision_budget": b.decisions * b.blocks * count,

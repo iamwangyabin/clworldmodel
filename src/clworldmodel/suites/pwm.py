@@ -14,6 +14,7 @@ from torch.nn import functional as F
 
 from .controls import Prototypes
 from .dreamer import pixels
+from ..precision import autocast_context
 from .spec import Experiment
 
 
@@ -23,7 +24,7 @@ def mlp(d_in, hidden, d_out):
 
 
 def simnorm(x):
-    return x.unflatten(-1, (-1, 8)).softmax(-1).flatten(-2)
+    return x.float().unflatten(-1, (-1, 8)).softmax(-1).flatten(-2)
 
 
 class Dynamics(nn.Module):
@@ -50,7 +51,7 @@ class Dynamics(nn.Module):
         context = z.new_zeros(len(z), self.tasks)
         context[:, route] = 1.
         logits = self.gate(context)[:, :end]
-        weights = logits.softmax(-1)
+        weights = logits.float().softmax(-1)
         inputs = torch.cat((z, action, context), -1)
         features = torch.stack([self.experts[j](inputs) for j in range(end)], dim=1)
         return simnorm(self.output((weights[..., None] * features).sum(1))), weights
@@ -67,7 +68,7 @@ class Heads(nn.Module):
         self.actor = mlp(latent, latent, actions)
 
     def values(self, z):
-        return torch.stack([model(z) for model in self.q])
+        return torch.stack([model(z) for model in self.q]).float()
 
 
 def elite_distribution(actions, scores, elites, n):
@@ -124,7 +125,7 @@ class Progressive:
         opts = self.options
         head = self.heads[route]
         h, n = opts["horizon"], opts["population"]
-        probs = head.actor(z).softmax(-1).expand(h, -1)
+        probs = head.actor(z).float().softmax(-1).expand(h, -1)
         for _ in range(opts["iterations"]):
             states = z.expand(n, -1)
             scores = z.new_zeros(n)
@@ -132,16 +133,16 @@ class Progressive:
             draws = []
             for t in range(h):
                 # Keep a latent-state policy proposal alongside the elite proposal.
-                prior = head.actor(states).softmax(-1)
+                prior = head.actor(states).float().softmax(-1)
                 dist = .75 * probs[t] + .25 * prior
                 actions = torch.multinomial(dist, 1, generator=rng).squeeze(-1)
                 draws.append(actions)
                 a = F.one_hot(actions, self.actions).float()
                 scores += discount * head.reward(torch.cat((states, a), -1)).flatten()
                 states, _ = self.dyn(states, a, route)
-                discount *= opts["gamma"] * (1 - head.done(states).sigmoid().flatten())
+                discount *= opts["gamma"] * (1 - head.done(states).float().sigmoid().flatten())
             values = head.values(states).amin(0)
-            scores += discount * (head.actor(states).softmax(-1) * values).sum(-1)
+            scores += discount * (head.actor(states).float().softmax(-1) * values).sum(-1)
             probs = elite_distribution(torch.stack(draws, dim=1), scores, opts["elites"], self.actions)
         if explore:
             return int(torch.multinomial(probs[0], 1, generator=rng).item())
@@ -165,31 +166,32 @@ class Progressive:
         horizon = opts["horizon"]
         a, x, rewards, cont, starts = self.replay.minibatch(
             horizon + 1, b.batch_size, mb_device=self.device)
-        z = self.encode(x[0])
-        with torch.no_grad():
-            target = self.encode(x[1:].flatten(0, 1)).reshape(horizon, b.batch_size, -1)
-            q = torch.stack([net(target) for net in self.target]).amin(0)
-            v = (q * head.actor(target).softmax(-1)).sum(-1, keepdim=True)
-            td = rewards[1:] + opts["gamma"] * cont[1:] * v
-        total = z.new_zeros(())
-        mass = z.new_zeros(())
-        for t in range(horizon):
-            action = a[t + 1]
-            z_next, _ = self.dyn(z, action, self.index)
-            r = head.reward(torch.cat((z, action), -1))
-            values = (head.values(z) * action).sum(-1, keepdim=True)
-            error = (values - td[t]).square().mean(0)
-            error += (r - rewards[t + 1]).square()
-            error += opts["consistency"] * (z_next - target[t]).square().mean(-1, keepdim=True)
-            error += F.binary_cross_entropy_with_logits(head.done(z_next), 1. - cont[t + 1], reduction="none")
-            # Do not fit a dynamics transition from a terminal into a reset episode.
-            valid = (1. - starts[t + 1]) * opts["rho"] ** t
-            total = total + (valid * error).sum()
-            mass = mass + valid.sum()
-            z = torch.where(starts[t + 1].bool(), target[t], z_next)
-        if not mass:
-            raise RuntimeError("No within-episode dynamics samples in PWM batch")
-        loss = total / mass
+        with autocast_context(self.device, self.spec.compute_dtype):
+            z = self.encode(x[0])
+            with torch.no_grad():
+                target = self.encode(x[1:].flatten(0, 1)).reshape(horizon, b.batch_size, -1)
+                q = torch.stack([net(target) for net in self.target]).amin(0)
+                v = (q * head.actor(target).float().softmax(-1)).sum(-1, keepdim=True)
+                td = rewards[1:] + opts["gamma"] * cont[1:] * v
+            total = z.new_zeros(())
+            mass = z.new_zeros(())
+            for t in range(horizon):
+                action = a[t + 1]
+                z_next, _ = self.dyn(z, action, self.index)
+                r = head.reward(torch.cat((z, action), -1))
+                values = (head.values(z) * action).sum(-1, keepdim=True)
+                error = (values - td[t]).square().mean(0)
+                error += (r - rewards[t + 1]).square()
+                error += opts["consistency"] * (z_next - target[t]).square().mean(-1, keepdim=True)
+                error += F.binary_cross_entropy_with_logits(head.done(z_next).float(), 1. - cont[t + 1], reduction="none")
+                # Do not fit a dynamics transition from a terminal into a reset episode.
+                valid = (1. - starts[t + 1]) * opts["rho"] ** t
+                total = total + (valid * error).sum()
+                mass = mass + valid.sum()
+                z = torch.where(starts[t + 1].bool(), target[t], z_next)
+            if not mass:
+                raise RuntimeError("No within-episode dynamics samples in PWM batch")
+            loss = total / mass
         self.opt.zero_grad(set_to_none=True)
         loss.backward()
         nn.utils.clip_grad_norm_(self.params, 20., error_if_nonfinite=True)
@@ -201,12 +203,13 @@ class Progressive:
 
     def _actor_step(self):
         head = self.heads[self.index]
-        with torch.no_grad():
-            _, images, _, _, _ = self.replay.minibatch(1, self.spec.budget.imag_batch, mb_device=self.device)
-            z = self.encode(images[0])
-            q = head.values(z).amin(0)
-        logp = head.actor(z).log_softmax(-1)
-        loss = (logp.exp() * (self.options["entropy"] * logp - q)).sum(-1).mean()
+        with autocast_context(self.device, self.spec.compute_dtype):
+            with torch.no_grad():
+                _, images, _, _, _ = self.replay.minibatch(1, self.spec.budget.imag_batch, mb_device=self.device)
+                z = self.encode(images[0])
+                q = head.values(z).amin(0)
+            logp = head.actor(z).float().log_softmax(-1)
+            loss = (logp.exp() * (self.options["entropy"] * logp - q)).sum(-1).mean()
         self.actor_opt.zero_grad(set_to_none=True)
         loss.backward()
         nn.utils.clip_grad_norm_(head.actor.parameters(), 20., error_if_nonfinite=True)
@@ -227,6 +230,9 @@ class Progressive:
     def boundary(self, validate, counts):
         return {"acquired_experts": len(self.dyn.experts),
                 "frozen_experts": self.index * self.options["experts_per_task"]}
+
+    def precision_modules(self):
+        return {"world": self.encoder, "actor": self.heads[self.index].actor, "critic": self.heads[self.index].q}
 
     def modules(self):
         return {"encoder": self.encoder, "dynamics": self.dyn, "heads": self.heads}

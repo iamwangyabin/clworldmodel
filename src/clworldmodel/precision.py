@@ -28,11 +28,13 @@ def autocast_context(
     device: torch.device | str,
     compute_dtype: str,
 ) -> ContextManager[None]:
-    """Autocast CUDA kernels while keeping CPU tests and FP32 runs unchanged."""
+    """Autocast CUDA or MUSA kernels while keeping CPU tests and FP32 runs unchanged."""
     compute_dtype = validate_compute_dtype(compute_dtype)
     device_type = torch.device(device).type
     if compute_dtype == "bfloat16" and device_type == "cuda":
         return torch.autocast(device_type="cuda", dtype=torch.bfloat16)
+    if compute_dtype == "bfloat16" and device_type == "musa":
+        return torch.autocast(device_type="musa", dtype=torch.bfloat16, cache_enabled=False)
     return nullcontext()
 
 

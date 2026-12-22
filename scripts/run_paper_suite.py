@@ -29,6 +29,7 @@ def main():
     parser.add_argument("--method", choices=METHODS, required=True)
     parser.add_argument("--profile", choices=PROFILES, default="smoke")
     parser.add_argument("--device", choices=DEVICES, default="cuda")
+    parser.add_argument("--compute-dtype", choices=("float32", "bfloat16"), default="float32")
     parser.add_argument("--seed", type=int, default=123456789)
     parser.add_argument("--output", type=Path)
     parser.add_argument("--upstream-bundle", type=Path,
@@ -40,7 +41,8 @@ def main():
                         help="Record final verify inputs during training or check every output on reload")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
-    spec = Experiment(args.suite, args.method, args.profile, args.seed, args.device)
+    spec = Experiment(args.suite, args.method, args.profile, args.seed, args.device,
+                      compute_dtype=args.compute_dtype)
     settings = spec.resolved()
     if args.check_actions:
         if args.profile != "verify" or args.trace_task is not None or spec.budget.eval_episodes != 1:
@@ -109,6 +111,12 @@ def main():
                        mudnn_allow_tf32=torch.backends.mudnn.allow_tf32,
                        musa_matmul_allow_tf32=torch.backends.musa.matmul.allow_tf32,
                        gpu_memory_bytes=torch.musa.get_device_properties(0).total_memory)
+    if spec.compute_dtype == "bfloat16":
+        if spec.device == "cuda":
+            from clworldmodel.precision import require_cuda_compute_support
+            require_cuda_compute_support(spec.compute_dtype)
+        elif not torch.musa.is_bf16_supported():
+            raise RuntimeError("The selected MUSA accelerator does not support BF16")
     manifest = {"config": settings, "git": git, "github_relay": relay, "adapter": inspect(spec),
                 "arrow_base": "cb05e7d97ed83c3cf6e528960db0da6868e29232",
                 "python": sys.version, "os": platform.platform(), "cpu": platform.processor(),

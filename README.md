@@ -26,6 +26,10 @@ For COOM install `python -m pip install -r requirements/coom.txt` in a separate
 environment. For Atari and CoinRun use `python -m pip install -e '.[atari,procgen]'`.
 The two installations use different Gymnasium versions.
 
+For the [BF16 pilot](docs/protocols/paper_suite_bf16.md), add
+`--compute-dtype bfloat16` to both training and evaluation with `--device cuda`
+or `--device musa`. Omitting the flag preserves the original FP32 run format.
+
 ```bash
 python scripts/run_paper_suite.py --suite coom --method awm --profile smoke --dry-run
 python scripts/run_paper_suite.py --suite coom --method awm --profile verify --output runs/coom-awm-verify

@@ -18,6 +18,7 @@ from wm import WorldModel
 from ..continual import ActorCriticBank
 from ..routing import RoutedActorBank, TwoFrameReconstructionRouter
 from .dreamer import Dreamer, build_replay, pixels
+from ..precision import autocast_context
 from .spec import Experiment
 
 
@@ -49,7 +50,7 @@ class AutoRoute(Dreamer):
             task_mechanism_transition_width=b.model_width // 2,
             task_mechanism_residual_scale=.1, task_mechanism_num_atoms=4,
             task_mechanism_parameterization="adaptive_dense_width",
-            task_symmetric_mechanisms=True).to(self.device)
+            task_symmetric_mechanisms=True, compute_dtype=spec.compute_dtype).to(self.device)
         self.bank = ActorCriticBank()
         self.replay = build_replay(spec)
         self.sampler = TaskReplay(self.replay, self.device)
@@ -139,7 +140,8 @@ class AutoRoute(Dreamer):
         for j in range(self.cfg.consolidation_steps):
             i = j % len(seen)
             self.optimizer.zero_grad(set_to_none=True)
-            loss, _ = self.wm.compute_loss(*self._sample(i), task_id=i)
+            with autocast_context(self.device, self.spec.compute_dtype):
+                loss, _ = self.wm.compute_loss(*self._sample(i), task_id=i)
             loss.backward()
             torch.nn.utils.clip_grad_norm_(params, 1000, error_if_nonfinite=True)
             self.optimizer.step()
