@@ -119,3 +119,24 @@ Use `python scripts/audit_paper_suite.py runs/three_benchmarks_20261222/check4`
 to verify a complete matrix of named `<suite>-<method>` directories against
 the raw ledgers. It checks eligibility, seeds, task order, training and
 evaluation budgets, method-specific extra work and raw retention.
+
+## Running and re-evaluating one cell
+
+Use Python 3.10 from the project root. Install `-r requirements/coom.txt`
+in a dedicated virtual environment for COOM. For the other suites use
+`python -m pip install -e '.[atari,procgen]'` with the pinned Procgen
+source or the matching prebuilt project environment. Preserve the original
+native build metadata and runtime lock before a campaign. The launcher
+requires an unused output directory and records a separate manifest per cell.
+
+```bash
+python scripts/run_paper_suite.py --suite coom --method awm --profile verify --output runs/verify-awm
+python scripts/run_paper_suite.py --suite coom --method awm --profile verify --evaluate-from runs/verify-awm/inference.pt --output runs/reread-awm
+```
+
+The second command strictly restores the matching task bank, compressed
+widths, classifier or masks as applicable and evaluates the final policy on
+the original evaluation seeds. The two runs use separate output directories.
+The saved model is for fixed-policy inference only. Re-evaluation of a saved
+model does not supply another independent seed. Smoke and verify always use
+short training schedules. Do not infer final paper performance from them.

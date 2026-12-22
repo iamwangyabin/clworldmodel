@@ -33,6 +33,8 @@ def main():
     parser.add_argument("--output", type=Path)
     parser.add_argument("--upstream-bundle", type=Path,
                         help="Fresh git bundle relayed from a connected checkout after GitHub fetch")
+    parser.add_argument("--evaluate-from", type=Path,
+                        help="Matching final inference.pt. Evaluate all tasks without updates.")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
     spec = Experiment(args.suite, args.method, args.profile, args.seed, args.device)
@@ -70,7 +72,7 @@ def main():
     if git["upstream"] != "origin/" + branch:
         parser.error("Configure the matching upstream branch on origin")
     from clworldmodel.suites.envs import inspect
-    from clworldmodel.suites.runtime import run, write
+    from clworldmodel.suites.runtime import evaluate_snapshot, run, write
     import torch
 
     if spec.device == "cuda" and not torch.cuda.is_available():
@@ -89,12 +91,22 @@ def main():
                 "deterministic_algorithms": torch.are_deterministic_algorithms_enabled(),
                 "metric_schema": "boundary-retention-v1",
                 "packages": sorted({f"{d.metadata['Name']}=={d.version}" for d in distributions()})}
+    snapshot = None
+    if args.evaluate_from:
+        snapshot = (ROOT / args.evaluate_from).resolve(strict=True)
+        digest = hashlib.sha256()
+        with snapshot.open("rb") as stream:
+            for chunk in iter(lambda: stream.read(1048576), b""):
+                digest.update(chunk)
+        manifest["evaluation_only"] = True
+        manifest["inference_sha256"] = digest.hexdigest()
     out.mkdir(parents=True, exist_ok=False)
     write(out / "manifest.json", manifest)
     # ViZDoom may create local config files. Keep those under this run only.
     os.chdir(out)
     try:
-        print(json.dumps(run(spec, out), allow_nan=False), flush=True)
+        result = evaluate_snapshot(spec, out, snapshot) if snapshot else run(spec, out)
+        print(json.dumps(result, allow_nan=False), flush=True)
     except BaseException:
         write(out / "failure.json", {"traceback": traceback.format_exc()})
         raise

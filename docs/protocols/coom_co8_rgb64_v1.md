@@ -1,7 +1,7 @@
 # COOM-CO8-RGB64-v1
 
 2026-12-22. Environment interface for the third benchmark. The eight-task
-training adapter uses the separate PaperSuite-v1 clock below.
+training adapter now uses [PaperSuite-v3](paper_suite_v2.md). The v1 execution record below preserves the initial integration.
 
 ## Course and observations
 
@@ -45,7 +45,7 @@ scenario's `conf.cfg`.
 
 ## Installation and offline preflight
 
-Use a dedicated Python 3.12 virtual environment outside the project.
+Use a dedicated Python 3.10 virtual environment outside the project.
 Atari requires Gymnasium 1.1.1, while this COOM revision pins 0.28.1 and
 imports Gym in its reward wrappers. An ordinary wheel built from the pinned
 checkout omitted the maps and configs. The editable Git dependency in
@@ -56,7 +56,7 @@ and assets stay in the external checkout.
 Run from the repository root. The checks below use no game engine.
 
 ```bash
-python3.12 -m venv "$HOME/.venvs/clwm-coom"
+python3.10 -m venv "$HOME/.venvs/clwm-coom"
 source "$HOME/.venvs/clwm-coom/bin/activate"
 python -m pip install -r requirements/coom.txt
 python -m clworldmodel.reference.coom
@@ -68,7 +68,8 @@ changes under `COOM/`, action count and asset presence. Save the resulting
 JSON including all 16 SHA-256 values, plus each worker's `CO8Task.resolved()`,
 in the future run manifest. The tests use the upstream constructors and
 reward wrappers with a mocked DoomGame, synthetic frames and fixed counters.
-Real rendering, dynamics and engine determinism still need a smoke run.
+Real training and independent evaluation are covered by the
+[three-suite execution protocol](paper_suite_v2.md).
 
 ## PaperSuite-v1 training integration
 

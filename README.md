@@ -17,11 +17,31 @@ method. See [Decision 0065](docs/decisions/0065-awm-autoroute-only-paper-method.
 The authoritative paper experiment backlog and progress counter is
 [the AWM-AutoRoute paper plan](docs/experiments/AWM_AUTOROUTE_PAPER_PLAN.md).
 
-The third benchmark is [COOM CO8](docs/protocols/coom_co8_rgb64_v1.md).
-The current integration provides a single-scenario RGB64 adapter and an offline
-asset check. Install `requirements/coom.txt` in a separate environment because
-COOM and Atari pin different Gymnasium versions. The eight-task training and
-evaluation schedule is pending. See the [three-benchmark feasibility review](docs/experiments/continual_world_model_baselines_20261222.md).
+## Three-benchmark training and evaluation
+
+[PaperSuite-v3](docs/protocols/paper_suite_v2.md) runs a single shared training
+schedule on the original six Atari games, six cumulative CoinRun variants or
+[eight COOM objectives](docs/protocols/coom_co8_rgb64_v1.md). Use Python 3.10.
+For COOM install `python -m pip install -r requirements/coom.txt` in a separate
+environment. For Atari and CoinRun use `python -m pip install -e '.[atari,procgen]'`.
+The two installations use different Gymnasium versions.
+
+```bash
+python scripts/run_paper_suite.py --suite coom --method awm --profile smoke --dry-run
+python scripts/run_paper_suite.py --suite coom --method awm --profile verify --output runs/coom-awm-verify
+python scripts/run_paper_suite.py --suite coom --method awm --profile verify --evaluate-from runs/coom-awm-verify/inference.pt --output runs/coom-awm-reread
+```
+
+Choose `atari`, `coinrun` or `coom` and one of `dv3`, `er`, `ewc`, `packnet`,
+`arrow`, `dream_rehearsal`, `pwm` or `awm`. The comparison implementations
+include an explicitly discrete PWM adaptation. See the
+[method review](docs/experiments/continual_world_model_baselines_20261222.md).
+Both smoke profiles run short training across every task. `verify` uses full
+evaluation episodes and stores an inference snapshot. Run from a clean
+pushed branch with its matching upstream. Keep the proposed longer pilot
+separate from older paper results.
+
+## Method history
 
 AWM-AutoRoute accumulates learned prediction and control functionality in a
 continually trainable world model, then selects the retained route without a

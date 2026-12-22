@@ -128,7 +128,7 @@ def train_stage(agent, task, counts, out):
         env.close()
 
 
-def run(spec: Experiment, out: Path):
+def make_agent(spec: Experiment):
     from .dreamer import Dreamer
     random.seed(spec.seed)
     np.random.seed(spec.seed)
@@ -145,6 +145,49 @@ def run(spec: Experiment, out: Path):
         agent = PrivateHeads(spec)
     else:
         agent = Dreamer(spec)
+    return agent
+
+
+def check_snapshot(spec, payload):
+    if (payload.get("resumable") is not False or payload["config"] != spec.resolved()
+            or payload["counters"]["agent_decisions"] != spec.resolved()["decision_budget"]):
+        raise ValueError("Snapshot must match the entire requested course and protocol")
+
+
+def restore_agent(spec, payload):
+    """Reconstruct only declared topologies. No collection, replay insertion or updates."""
+    check_snapshot(spec, payload)
+    agent = make_agent(spec)
+    for i in range(len(spec.course.tasks)):
+        agent.begin(i)
+    states = payload["state"]
+    for key, module in agent.modules().items():
+        module.load_state_dict(states[key], strict=True)
+        module.to(agent.device).eval().requires_grad_(False)
+    if hasattr(agent, "prototypes"):
+        agent.prototypes.total[:] = states["prototype_sum"].cpu().numpy()
+        agent.prototypes.count[:] = states["prototype_n"].cpu().numpy()
+    if spec.method == "awm":
+        if agent.wm.rssm.adaptive_compression_layout() != states["layout"]:
+            raise ValueError("AWM compression layout differs from snapshot")
+        agent.teacher = None
+    return agent
+
+
+def evaluate_snapshot(spec, out, path):
+    payload = torch.load(path, map_location="cpu", weights_only=True)
+    agent = restore_agent(spec, payload)
+    counts = Counter()
+    results = [evaluate(agent, i, counts) for i in range(len(spec.course.tasks))]
+    write(out / "evaluation.json", results)
+    summary = {"complete": True, "evaluation_only": True, "counts": dict(counts),
+               "raw_means": [r["raw_mean"] for r in results]}
+    write(out / "summary.json", summary)
+    return summary
+
+
+def run(spec: Experiment, out: Path):
+    agent = make_agent(spec)
     counts = Counter()
     rows = []
     raw = []

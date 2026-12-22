@@ -121,3 +121,51 @@ class ScheduleTests(unittest.TestCase):
         self.assertEqual(tuple(probs.shape), (2, 12))
         self.assertEqual(probs.argmax(-1).tolist(), [0, 1])
         torch.testing.assert_close(probs.sum(-1), torch.ones(2))
+
+    def test_frozen_evaluation_restores_modes_rng_and_seeds(self):
+        import random
+        from collections import Counter
+        from types import SimpleNamespace
+        from unittest.mock import Mock, patch
+        import torch
+        import numpy as np
+        from clworldmodel.suites.runtime import evaluate
+        module = torch.nn.Linear(1, 1)
+        spec = Experiment("coom", "arrow", "verify", 1, "cpu")
+        agent = SimpleNamespace(spec=spec, modules=lambda: {"wm": module})
+        def policy(stochastic):
+            self.assertFalse(module.training)
+            self.assertFalse(stochastic)
+            self.assertFalse(torch.is_grad_enabled())
+            random.random()
+            np.random.rand()
+            torch.rand(1)
+            return lambda x, start: 0
+        agent.policy = policy
+        env = Mock(reset_frames=0)
+        env.step.return_value = (None, 2., True, False, {"raw_frames": 3})
+        numpy, python, tensor = np.random.get_state(), random.getstate(), torch.get_rng_state()
+        counts = Counter()
+        with patch("clworldmodel.suites.runtime.open_task", return_value=(env, None)) as build:
+            result = evaluate(agent, 0, counts)
+        self.assertEqual(result["raw_mean"], 2.)
+        build.assert_called_once_with(spec, 0, "eval", 0)
+        env.close.assert_called_once_with()
+        self.assertTrue(module.training)
+        self.assertEqual(counts["agent_decisions"], 0)
+        self.assertEqual(counts["eval_decisions"], 1)
+        self.assertEqual(python, random.getstate())
+        np.testing.assert_equal(numpy, np.random.get_state())
+        self.assertTrue(torch.equal(tensor, torch.get_rng_state()))
+
+    def test_checkpoint_rejects_changed_schedule(self):
+        from clworldmodel.suites.runtime import check_snapshot
+        spec = Experiment("atari", "dv3", "verify", 1, "cpu")
+        payload = {"config": spec.resolved(), "resumable": False, "counters": {
+            "agent_decisions": spec.resolved()["decision_budget"]}}
+        check_snapshot(spec, payload)
+        with self.assertRaises(ValueError):
+            check_snapshot(Experiment("coinrun", "dv3", "verify", 1, "cpu"), payload)
+        payload["counters"]["agent_decisions"] -= 1
+        with self.assertRaises(ValueError):
+            check_snapshot(spec, payload)
