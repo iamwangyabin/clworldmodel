@@ -110,3 +110,26 @@ python scripts/audit_paper_suite.py "$base/check4" --natural "$base/natural" --n
     --diagnostics "$base/diag" --paired "$base/paired" --storage "$base/storage" --report-live-differences > "$base/audit.json"
 cmp "$base/audit.json" docs/experiments/paper_suite_smoke_audit_20261222.json
 ```
+
+## 八卡 MTT S4000 执行检查
+
+2026-12-22 使用驱动 5.2.0-server、MUSA SDK 5.2、Python 3.10.12、
+torch 与 torch_musa 2.11.0.post1，在每个训练进程中只暴露一张卡。
+首次提交 `e45baa38860cad8b03624a98546cba35081dbc5d` 的 21 项通过，
+三套课程的 AWM-AutoRoute 均在首个任务因 muDNN 不支持 FP64 排序而失败。
+首次运行保留在检查目录 v1。三候选输入还触发了 FP64 argmin 不受支持的错误。
+修复过程及精度约束见 [MUSA 执行说明](../protocols/paper_suite_v2.md)。
+
+在 `f903c599d0ad27cb50ef6ecdd758f25714c571a7` 重新运行 24 个短测，
+均通过[原始日志核验](paper_suite_musa_smoke_audit_20261222.json)。
+三套课程共计 2,560 次训练决策，世界模型、策略、价值更新各 320 次。
+边界评估共 624 回合，另有 156 个选模回合和 100 个压缩评估回合。
+本轮使用 smoke 的截短评估，无法推断跨设备性能等价或完整实验工期。
+
+```bash
+python -B scripts/audit_paper_suite.py --device musa "$RUN/checks/v2"
+```
+
+如系统已安装同名 scripts 包，调度器可用 Python 的 `-SB` 标志隔离，
+训练子进程仍使用各自的虚拟环境。八卡机的 Atari 队列接收
+[原 3080 的 19 个未开始单元](AWM_AUTOROUTE_PAPER_PLAN.md#2026-12-22-s4000-pilot-handoff)。

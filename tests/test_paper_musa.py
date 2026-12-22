@@ -42,3 +42,17 @@ class MusaTests(unittest.TestCase):
             self.assertEqual(ids.item(), 2)
             self.assertEqual(router.events[0]["selected_route_id"], 1)
             self.assertEqual(router.events[1]["margin"], 2.**-29)
+
+
+class SmokeEvidenceTests(unittest.TestCase):
+    def test_musa_evidence_requires_allocator_and_corresponding_physical_card(self):
+        from scripts.audit_paper_suite import musa_evidence
+        meta = {"musa": "50200", "torch_musa": "2.11.0", "visible_devices": "5",
+                "gpu_count": 1, "gpu": ["5, MTT S4000, example, 5.2.0-server"]}
+        mem = {"peak_musa_bytes": 512, "peak_cuda_bytes": 0}
+        self.assertEqual(musa_evidence(meta, mem)["peak_musa_bytes"], 512)
+        for change in ({"visible_devices": "0"}, {"gpu_count": 2}, {"gpu": []}, {"musa": None}):
+            with self.assertRaises(ValueError):
+                musa_evidence(dict(meta, **change), mem)
+        with self.assertRaises(ValueError):
+            musa_evidence(meta, {"peak_cuda_bytes": 512})

@@ -43,7 +43,18 @@ def replay_report(rows: list, cfg: dict) -> dict:
             "max_priority_entry_shallow_bytes": max(a["priority_entry_shallow_bytes"] for a in after)}
 
 
-def inspect_cell(path: Path, suite: str, method: str) -> dict:
+def musa_evidence(manifest: dict, summary: dict) -> dict:
+    cards = manifest.get("gpu") or []
+    visible = manifest.get("visible_devices") or ""
+    check(manifest.get("musa") and manifest.get("torch_musa")
+          and manifest.get("gpu_count") == 1 and len(cards) == 1
+          and visible.isdecimal() and cards[0].split(",")[0].strip() == visible
+          and summary.get("peak_musa_bytes", 0) > 0, "Missing or inconsistent MUSA evidence")
+    return {"device": "musa", "physical_index": int(visible),
+            "peak_musa_bytes": summary["peak_musa_bytes"]}
+
+
+def inspect_cell(path: Path, suite: str, method: str, device: str = "cuda") -> dict:
     manifest = json.loads((path / "manifest.json").read_text())
     summary = json.loads((path / "summary.json").read_text())
     rows = json.loads((path / "boundaries.json").read_text())
@@ -53,7 +64,7 @@ def inspect_cell(path: Path, suite: str, method: str) -> dict:
     check(git["upstream"] and not git["dirty"] and git["ahead"] == git["behind"] == 0,
           f"{path}: unsynchronized source")
     check(cfg["suite"] == suite and cfg["method"] == method and cfg["profile"] == "smoke"
-          and cfg["course"]["actions"] == actions and cfg["device"] == "cuda"
+          and cfg["course"]["actions"] == actions and cfg["device"] == device
           and cfg["protocol"] == f"PaperSuite-v3-{suite}-smoke", f"{path}: wrong cell")
     check(summary["complete"] and not (path / "failure.json").exists(), f"{path}: incomplete")
     check(len(rows) == count and len(updates) == 2 * count, f"{path}: wrong schedule")
@@ -105,7 +116,8 @@ def inspect_cell(path: Path, suite: str, method: str) -> dict:
     check(counters["eval_decisions"] == eval_decisions, f"{path}: evaluation budget")
     check(summary["raw"]["per_task_forgetting"] ==
           [r[i] - raw[-1][i] for i, r in enumerate(raw)], f"{path}: retention mismatch")
-    return {"suite": suite, "method": method, "commit": git["commit"], "seed": cfg["seed"],
+    evidence = musa_evidence(manifest, summary) if device == "musa" else {}
+    return {"suite": suite, "method": method, "commit": git["commit"], "seed": cfg["seed"], **evidence,
             "replay": replay_report(rows, cfg) if "replay_online" in rows[0]["boundary"] else None,
             "counters": counters, "capped_episodes": capped, "peak_cuda_bytes": summary["peak_cuda_bytes"],
             "sha256": {name: hashlib.sha256((path / name).read_bytes()).hexdigest()
@@ -226,6 +238,8 @@ def inspect_diagnostic(root: Path, method: str, snapshot_sha: str) -> dict:
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path, help="Parent of <suite>-<method> run directories")
+    parser.add_argument("--device", choices=("cuda", "musa"), default="cuda",
+                        help="Required backend of the entire smoke and storage matrices")
     parser.add_argument("--natural", type=Path, help="Parent of CO8 verify and reread runs")
     parser.add_argument("--natural-controls", type=Path, help="CO8 verification of the six additional controls")
     parser.add_argument("--storage", type=Path, help="Additional full matrix with runtime replay measurements")
@@ -239,13 +253,14 @@ def main():
     if args.natural_controls and not args.natural:
         parser.error("--natural-controls requires --natural")
     root = ROOT / args.directory
-    cells = [inspect_cell(root / f"{suite}-{method}", suite, method)
+    cells = [inspect_cell(root / f"{suite}-{method}", suite, method, args.device)
              for suite in COURSES for method in METHODS]
     check(len({c["commit"] for c in cells}) == 1, "Mixed training revisions")
     check(len({c["seed"] for c in cells}) == 1, "Mixed seed set")
     report = {"scope": "execution smoke only", "checked": len(cells), "cells": cells}
     if args.storage:
-        storage = [inspect_cell(ROOT / args.storage / f"{s}-{m}", s, m) for s in COURSES for m in METHODS]
+        storage = [inspect_cell(ROOT / args.storage / f"{s}-{m}", s, m, args.device)
+                   for s in COURSES for m in METHODS]
         check(len({c["commit"] for c in storage}) == 1 and all(c["replay"] is not None for c in storage),
               "Missing replay measurements or mixed revisions")
         check(all(c["seed"] == cells[0]["seed"] for c in storage), "Storage run seed mismatch")
