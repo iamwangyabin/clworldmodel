@@ -12,6 +12,31 @@ from scripts import paper_fleet as fleet
 
 
 class TestFleet(unittest.TestCase):
+    def test_scnet_reservation_does_not_block_other_seeds_or_claim_a_result(self):
+        with tempfile.TemporaryDirectory() as path:
+            root = Path(path)
+            jobs = fleet.plan("3090")
+            job, sibling = [j for j in jobs if j.method == "dv3"][:2]
+            (root / "jobs").mkdir()
+            with self.assertRaises(ValueError):
+                fleet.reserve_scnet(root, jobs[0])
+            receipt = fleet.reserve_scnet(root, job)
+            self.assertEqual(receipt["source"], job.record())
+            self.assertEqual(fleet.inspect(root, job), "transferred")
+            self.assertEqual(fleet.choose([job, sibling], fleet.snapshot(root, jobs)["states"]), sibling)
+            with self.assertRaises(FileExistsError):
+                fleet.reserve_scnet(root, job)
+            (root / "jobs" / sibling.name).mkdir()
+            with self.assertRaises(FileExistsError):
+                fleet.reserve_scnet(root, sibling)
+            dest = root / "jobs" / job.name / "scnet-transfer.json"
+            wrong = dict(receipt, source=sibling.record())
+            dest.write_text(json.dumps(wrong))
+            self.assertEqual(fleet.inspect(root, job), "invalid")
+            dest.write_text(json.dumps(receipt))
+            (dest.parent / "pilot").mkdir()
+            self.assertEqual(fleet.inspect(root, job), "invalid")
+
     def test_initial_plan_is_a_partition(self):
         jobs = [job for host in fleet.LANES for job in fleet.initial_plan(host)]
         self.assertEqual(len(jobs), 120)

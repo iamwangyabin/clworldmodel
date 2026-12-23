@@ -20,6 +20,7 @@ LEGACY_PIN = "0a98a80f950b95d09a24ef90b364b526cd089dc5"
 LEGACY_BRANCH = "codex/coom-three-benchmarks"
 PIN = "f16c7184d4617d4ad2b7fe36a01ac3ddd063f5c7"
 BRANCH = "codex/paper-suite-bf16"
+SCNET_PIN = "1b28a7960b67bb10ad43dd1a6110591040cc336d"
 ORIGIN = "https://github.com/iamwangyabin/clworldmodel.git"
 SEEDS = (123456789, 1337, 31337)
 INITIAL_SEEDS = SEEDS + (42, 987654321)
@@ -98,10 +99,38 @@ def precision_valid(folder: Path, device: str) -> bool:
         and v["device"].split(":")[0] == device for v in proof.values())
 
 
+def scnet_target(job: Job) -> dict:
+    if job.host != "3090" or job.reused or job not in plan("3090"):
+        raise ValueError("Only unstarted, non-reused COOM units may be transferred")
+    return dict(job.record(), host="scnet-wuzhen", commit=SCNET_PIN, backend="hip",
+                partition="wzhdtest")
+
+
+def reserve_scnet(root: Path, job: Job) -> dict:
+    """Compete with the worker's exclusive mkdir. Never overwrite a run."""
+    receipt = dict(source=job.record(), target=scnet_target(job),
+                   reserved_utc=datetime.now(timezone.utc).isoformat())
+    folder = root / "jobs" / job.name
+    folder.mkdir(mode=0o700)
+    write(folder / "scnet-transfer.json", receipt)
+    return receipt
+
+
 def inspect(root: Path, job: Job) -> str:
     folder = root / "jobs" / job.name
     if not folder.exists():
         return "pending"
+    transfer = folder / "scnet-transfer.json"
+    if transfer.is_file():
+        try:
+            receipt = json.loads(transfer.read_text())
+            if (receipt["source"] == job.record() and receipt["target"] == scnet_target(job)
+                    and datetime.fromisoformat(receipt["reserved_utc"]).tzinfo is not None
+                    and not any((folder / k).exists() for k in ("pid", "exit", "smoke", "pilot"))):
+                return "transferred"
+        except (OSError, KeyError, ValueError, TypeError):
+            return "invalid"
+        return "invalid"
     if not (folder / "exit").exists():
         try:
             pid = int((folder / "pid").read_text())
@@ -224,7 +253,8 @@ def main():
     parser.add_argument("--python", type=Path)
     parser.add_argument("--coom-python", type=Path)
     parser.add_argument("--direct", action="store_true", help="Use direct HTTPS for this GitHub fetch")
-    parser.add_argument("action", choices=("plan", "status", "check", "serve"))
+    parser.add_argument("--unit", help="One pending COOM unit for reserve-scnet")
+    parser.add_argument("action", choices=("plan", "status", "check", "serve", "reserve-scnet"))
     args = parser.parse_args()
     if args.action == "plan":
         hosts = [args.host] if args.host else LANES
@@ -234,6 +264,14 @@ def main():
         parser.error("Pass a host and an absolute campaign root")
     root = args.root.resolve(strict=True)
     jobs = plan(args.host)
+    if args.action == "reserve-scnet":
+        os.umask(0o077)
+        job = next((j for j in jobs if j.name == args.unit), None)
+        current = json.loads((root / "plan.json").read_text())
+        if not job or current != [j.record() for j in jobs] or inspect(root, job) != "pending":
+            parser.error("Expected a pending unit in the exact active source plan")
+        print(json.dumps(reserve_scnet(root, job)))
+        return
     if args.action == "status":
         print(json.dumps(snapshot(root, jobs)))
         return
