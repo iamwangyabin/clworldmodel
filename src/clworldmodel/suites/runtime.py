@@ -17,6 +17,7 @@ from torch.nn import functional as F
 
 from ..evaluation.metrics import boundary_retention
 from .envs import open_task
+from .hip import UnfusedGRUCell, needs_unfused_gru
 from ..precision import autocast_context
 from .spec import Experiment
 
@@ -218,6 +219,9 @@ def make_agent(spec: Experiment):
         agent = PrivateHeads(spec)
     else:
         agent = Dreamer(spec)
+    if needs_unfused_gru(spec):
+        recurrent = agent.wm.rssm.recurrent
+        recurrent.rnn = UnfusedGRUCell(recurrent.rnn)
     return agent
 
 

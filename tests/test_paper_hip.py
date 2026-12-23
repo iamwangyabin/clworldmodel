@@ -4,6 +4,8 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
+import torch
+
 from scripts.run_paper_suite import cuda_inventory
 from scripts.audit_paper_suite import hip_evidence
 
@@ -16,6 +18,44 @@ def backend(hip="6.0", count=1):
 
 
 class HipTests(unittest.TestCase):
+    def test_gru_forward_and_all_gradients_match_pytorch(self):
+        from clworldmodel.suites.hip import UnfusedGRUCell
+        with torch.random.fork_rng(devices=[]):
+            torch.manual_seed(32)
+            native = torch.nn.GRUCell(4, 3).double()
+            before = torch.random.get_rng_state()
+            cell = UnfusedGRUCell(native)
+            self.assertTrue(torch.equal(before, torch.random.get_rng_state()))
+            self.assertEqual(list(cell.state_dict()), list(native.state_dict()))
+            self.assertEqual(list(map(id, native.parameters())), list(map(id, cell.parameters())))
+            x = torch.randn(5, 4, dtype=torch.float64, requires_grad=True)
+            h = torch.randn(5, 3, dtype=torch.float64, requires_grad=True)
+            target, actual = native(x, h), cell(x, h)
+            torch.testing.assert_close(actual, target, rtol=1e-12, atol=1e-12)
+            inputs = (x, h, *native.parameters())
+            ref = torch.autograd.grad(target.square().sum(), inputs)
+            grad = torch.autograd.grad(actual.square().sum(), inputs)
+            torch.testing.assert_close(grad, ref, rtol=1e-12, atol=1e-12)
+            with torch.autocast("cpu", dtype=torch.bfloat16):
+                mixed = cell.float()(x.float(), h.float())
+            self.assertEqual(mixed.dtype, torch.bfloat16)
+            torch.testing.assert_close(mixed.float(), target.float(), rtol=.03, atol=.015)
+            self.assertTrue(all(g.isfinite().all() for g in
+                                torch.autograd.grad(mixed.float().sum(), inputs)))
+
+    def test_hip_gru_scope(self):
+        from clworldmodel.suites.hip import needs_unfused_gru
+        def check_case(device="cuda", dtype="bfloat16", method="awm"):
+            return needs_unfused_gru(SimpleNamespace(device=device, compute_dtype=dtype, method=method))
+        with patch.object(torch.version, "hip", "5.7"):
+            self.assertTrue(check_case())
+            self.assertTrue(check_case(method="dv3"))
+            self.assertFalse(check_case(method="pwm"))
+            self.assertFalse(check_case(dtype="float32"))
+            self.assertFalse(check_case(device="musa"))
+        with patch.object(torch.version, "hip", None):
+            self.assertFalse(check_case())
+
     @patch("scripts.run_paper_suite.subprocess.check_output", side_effect=AssertionError)
     def test_hip_evidence(self, unused):
         env = {"HIP_VISIBLE_DEVICES": "2", "SLURM_JOB_ID": "35",

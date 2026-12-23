@@ -6,7 +6,7 @@ including courses, seeds, preprocessing, task isolation, optimizer settings,
 update counts, evaluation schedule and replay byte budgets.
 
 Use `--compute-dtype bfloat16` with the suite runner and smoke auditor.
-CUDA or MUSA support is required. Eligible kernels use automatic mixed
+CUDA, HIP or MUSA support is required. Eligible kernels use automatic mixed
 precision during collection, model and controller learning, planning and
 evaluation. Parameters, Adam state and gradient accumulation on parameters
 stay FP32. There is no loss scaler. Probability and value reductions retain
@@ -43,3 +43,16 @@ manager can also relay the Git bundle described in the v3 protocol. Verify
 the transferred digest and observe the same ten-minute freshness limit
 from the GitHub fetch. Keep results separate by accelerator and wheel
 version. No training, replay, routing or evaluation budgets change here.
+
+On the Wuzhen Z100SM, DTK 24.04.1 with the center's PyTorch 2.1.0 build
+passed BF16 convolution and matrix multiplication. Atari AWM smoke job
+52324455 on commit 463c035 then failed during collection because the fused
+GRU cell has no BF16 implementation. Retain the failed log separately.
+On HIP BF16 runs with the Dreamer RSSM, use the
+[PyTorch GRUCell equations](https://docs.pytorch.org/docs/main/generated/torch.nn.GRUCell.html)
+with two autocast projections, FP32 bias and gate arithmetic, and output
+in the projection dtype. Record this as `hip_gru=unfused-gru-v1`. The module
+retains the original parameter objects, initialization, optimizer references
+and snapshot keys. The same factory constructs evaluation agents. Fusion and
+rounding may differ from CUDA. Keep these runs labeled by backend. PWM has
+no RSSM cell. The CUDA and MUSA paths are unchanged.
