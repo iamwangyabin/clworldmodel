@@ -54,6 +54,16 @@ def musa_evidence(manifest: dict, summary: dict) -> dict:
             "peak_musa_bytes": summary["peak_musa_bytes"]}
 
 
+def hip_evidence(manifest: dict, summary: dict) -> dict:
+    cards = manifest.get("gpu") or []
+    check(manifest.get("accelerator_backend") == "hip" and manifest.get("hip")
+          and manifest.get("hip_driver") and manifest.get("gpu_count") == 1
+          and len(cards) == 1 and cards[0] and (manifest.get("gpu_memory_bytes") or 0) > 0
+          and summary.get("peak_cuda_bytes", 0) > 0, "Missing or inconsistent HIP evidence")
+    return {"device": "hip", "accelerator": cards[0], "hip": manifest["hip"],
+            "peak_hip_bytes": summary["peak_cuda_bytes"]}
+
+
 def inspect_cell(path: Path, suite: str, method: str, device: str = "cuda",
                  compute_dtype: str = "float32") -> dict:
     manifest = json.loads((path / "manifest.json").read_text())
@@ -127,6 +137,9 @@ def inspect_cell(path: Path, suite: str, method: str, device: str = "cuda",
     check(summary["raw"]["per_task_forgetting"] ==
           [r[i] - raw[-1][i] for i, r in enumerate(raw)], f"{path}: retention mismatch")
     evidence = musa_evidence(manifest, summary) if device == "musa" else {}
+    if manifest.get("accelerator_backend") == "hip" or manifest.get("hip"):
+        check(device == "cuda", "HIP requires the PyTorch CUDA device API")
+        evidence = hip_evidence(manifest, summary)
     return {"suite": suite, "method": method, "commit": git["commit"], "seed": cfg["seed"], **evidence,
             "replay": replay_report(rows, cfg) if "replay_online" in rows[0]["boundary"] else None,
             "counters": counters, "capped_episodes": capped, "peak_cuda_bytes": summary["peak_cuda_bytes"],

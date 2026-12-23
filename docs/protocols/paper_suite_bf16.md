@@ -20,3 +20,26 @@ sampled trajectories, decisions and returns. Report precision and backend by
 run when reusing FP32 evidence. Preserve completed FP32 results and interrupted
 logs separately. A replacement starts its original seed from zero and never
 combines update counters or evaluation data with the interrupted attempt.
+
+## HIP hardware validation
+
+On a HIP build of PyTorch, the device API and tensor device type are still
+`cuda`. See [PyTorch HIP semantics](https://docs.pytorch.org/docs/stable/notes/hip.html).
+The launcher records `accelerator_backend=hip`, HIP build and driver API
+versions, device properties, scheduler and visibility metadata in the run
+manifest. The smoke auditor labels this backend separately. The existing
+allocator counter `peak_cuda_bytes` is the PyTorch API counter and is
+reported as `peak_hip_bytes` for this backend.
+
+Use the center's DTK PyTorch wheel and matching modules in a dedicated
+Python 3.10 environment. Keep the pinned benchmark dependencies in their
+respective environments. Request exactly one visible accelerator. Check
+BF16 matrix multiplication and convolution on the allocated device before
+launching the smoke profile with `--device cuda --compute-dtype bfloat16`.
+Require real BF16 output evidence for the world model, actor and critic,
+the existing evaluation checks, a complete manifest and a clean synchronized
+commit. In a disconnected Slurm environment, the authenticated SCNet file
+manager can also relay the Git bundle described in the v3 protocol. Verify
+the transferred digest and observe the same ten-minute freshness limit
+from the GitHub fetch. Keep results separate by accelerator and wheel
+version. No training, replay, routing or evaluation budgets change here.

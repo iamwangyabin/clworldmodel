@@ -4,6 +4,8 @@
 from __future__ import annotations
 
 import argparse
+import ctypes
+from collections.abc import Mapping
 from importlib.metadata import distributions
 import hashlib
 import json
@@ -14,9 +16,45 @@ import subprocess
 import sys
 import traceback
 from pathlib import Path
+from types import ModuleType
 
 ROOT = Path(__file__).resolve().parents[1]
 VENDOR = ROOT / "third_party/arrow/Code/ARROW_and_DV3/Atari"
+
+
+def hip_driver_version() -> int:
+    """Read the HIP driver API version from the active DTK/ROCm runtime."""
+    driver = ctypes.CDLL("libamdhip64.so")
+    query = driver.hipDriverGetVersion
+    query.argtypes = [ctypes.POINTER(ctypes.c_int)]
+    query.restype = ctypes.c_int
+    version = ctypes.c_int()
+    status = query(ctypes.byref(version))
+    if status or version.value <= 0:
+        raise RuntimeError(f"hipDriverGetVersion failed (status {status})")
+    return version.value
+
+
+def cuda_inventory(torch: ModuleType, environ: Mapping[str, str]
+                   ) -> tuple[list[str], str | None, dict]:
+    """Separate physical HIP and NVIDIA metadata for PyTorch's shared cuda API."""
+    if not getattr(torch.version, "hip", None):
+        cards = subprocess.check_output(["nvidia-smi", "--query-gpu=name,uuid,driver_version",
+                                         "--format=csv,noheader"], text=True).splitlines()
+        return cards, environ.get("CUDA_VISIBLE_DEVICES"), {}
+    if torch.cuda.device_count() != 1:
+        raise RuntimeError("HIP PaperSuite runs require one visible accelerator")
+    props = torch.cuda.get_device_properties(0)
+    masks = {name: environ[name] for name in ("HIP_VISIBLE_DEVICES", "ROCR_VISIBLE_DEVICES",
+                                               "CUDA_VISIBLE_DEVICES", "GPU_DEVICE_ORDINAL")
+             if name in environ}
+    backend = dict(accelerator_backend="hip", hip=torch.version.hip,
+                   hip_driver=hip_driver_version(), hip_arch=getattr(props, "gcnArchName", None),
+                   dtk=Path(environ.get("ROCM_PATH", "")).name or None,
+                   gpu_memory_bytes=props.total_memory, hip_visibility=masks,
+                   slurm_job_id=environ.get("SLURM_JOB_ID"),
+                   slurm_partition=environ.get("SLURM_JOB_PARTITION"))
+    return [props.name], next(iter(masks.values()), None), backend
 
 
 def main():
@@ -95,8 +133,7 @@ def main():
         raise RuntimeError("Requested GPU unavailable")
     gpu = None
     if spec.device == "cuda":
-        gpu = subprocess.check_output(["nvidia-smi", "--query-gpu=name,uuid,driver_version",
-                                       "--format=csv,noheader"], text=True).splitlines()
+        gpu, visible, backend = cuda_inventory(torch, os.environ)
     if spec.device == "musa":
         import torch_musa
         visible = os.environ.get("MUSA_VISIBLE_DEVICES", "")
