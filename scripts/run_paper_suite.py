@@ -124,7 +124,7 @@ def main():
     if git["upstream"] != "origin/" + branch:
         parser.error("Configure the matching upstream branch on origin")
     from clworldmodel.suites.envs import inspect
-    from clworldmodel.suites.hip import needs_unfused_gru
+    from clworldmodel.suites.hip import is_hip_bf16, needs_unfused_gru
     from clworldmodel.suites.runtime import diagnose_snapshot, evaluate_snapshot, run, write
     import torch
 
@@ -135,6 +135,8 @@ def main():
     gpu = None
     if spec.device == "cuda":
         gpu, visible, backend = cuda_inventory(torch, os.environ)
+        if is_hip_bf16(spec):
+            backend["hip_conv_layout"] = "contiguous-nchw"
         if needs_unfused_gru(spec):
             backend["hip_gru"] = "unfused-gru-v1"
     if spec.device == "musa":

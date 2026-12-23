@@ -56,3 +56,12 @@ retains the original parameter objects, initialization, optimizer references
 and snapshot keys. The same factory constructs evaluation agents. Fusion and
 rounding may differ from CUDA. Keep these runs labeled by backend. PWM has
 no RSSM cell. The CUDA and MUSA paths are unchanged.
+
+Atari AWM smoke job 52324870 on 75e8d3c reached the first encoder and
+failed in MIOpen. Fixed-input job 52324971 tested the four 4×4 stride-2
+convolution and transpose-convolution pairs on the same accelerator model.
+All eight channels-last inputs failed and all eight contiguous NCHW inputs
+passed forward and backward. For HIP BF16 only, materialize contiguous
+inputs at each convolution and record `hip_conv_layout=contiguous-nchw`.
+The transient copy can increase peak memory. Images, tensor shapes, replay
+and the saved parameter layout are unchanged.

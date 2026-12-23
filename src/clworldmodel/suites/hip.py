@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""HIP support for the PaperSuite RSSM with a missing fused BF16 GRU kernel."""
+"""PaperSuite HIP kernels for DTK 24.04.1."""
 from __future__ import annotations
 
 import torch
@@ -9,9 +9,24 @@ from torch.nn import functional as F
 from .spec import Experiment
 
 
-def needs_unfused_gru(spec: Experiment) -> bool:
+def is_hip_bf16(spec: Experiment) -> bool:
     return (spec.device == "cuda" and bool(getattr(torch.version, "hip", None))
-            and spec.compute_dtype == "bfloat16" and spec.method != "pwm")
+            and spec.compute_dtype == "bfloat16")
+
+
+def needs_unfused_gru(spec: Experiment) -> bool:
+    return is_hip_bf16(spec) and spec.method != "pwm"
+
+
+def _contiguous_input(layer: nn.Module, args: tuple) -> tuple:
+    return (args[0].contiguous(), *args[1:])
+
+
+def use_contiguous_convolutions(module: nn.Module) -> None:
+    """DTK MIOpen needs NCHW storage for these convolutions. Keep replay intact."""
+    for layer in module.modules():
+        if isinstance(layer, (nn.Conv2d, nn.ConvTranspose2d)):
+            layer.register_forward_pre_hook(_contiguous_input)
 
 
 class UnfusedGRUCell(nn.Module):

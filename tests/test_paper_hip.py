@@ -18,6 +18,25 @@ def backend(hip="6.0", count=1):
 
 
 class HipTests(unittest.TestCase):
+    def test_nchw_layout_preserves_pixels_and_gradients(self):
+        from clworldmodel.suites.hip import use_contiguous_convolutions
+        for kind in (torch.nn.Conv2d, torch.nn.ConvTranspose2d):
+            model = torch.nn.Sequential(kind(3, 4, 4, 2, 1)).double()
+            x = torch.arange(2 * 8 * 8 * 3, dtype=torch.float64).view(2, 8, 8, 3)
+            x = x.permute(0, 3, 1, 2).requires_grad_()
+            self.assertFalse(x.is_contiguous())
+            original = model(x)
+            use_contiguous_convolutions(model)
+            seen = []
+            model[0].register_forward_pre_hook(lambda m, args: seen.append(args[0].is_contiguous()))
+            actual = model(x)
+            self.assertEqual(seen, [True])
+            self.assertFalse(x.is_contiguous())
+            torch.testing.assert_close(actual, original)
+            inputs = (x, *model.parameters())
+            torch.testing.assert_close(torch.autograd.grad(actual.sum(), inputs),
+                                       torch.autograd.grad(original.sum(), inputs))
+
     def test_gru_forward_and_all_gradients_match_pytorch(self):
         from clworldmodel.suites.hip import UnfusedGRUCell
         with torch.random.fork_rng(devices=[]):
