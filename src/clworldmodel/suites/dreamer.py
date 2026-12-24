@@ -40,6 +40,7 @@ class Dreamer:
         self.optimizer = torch.optim.Adam(self.wm.parameters(), lr=spec.wm_lr)
         self.aco = build_actor_critic_opt(self.wm, lr=spec.ac_lr)
         self.replay = build_replay(spec)
+        self.wm_guard = None
 
     def begin(self, index: int):
         self.index = index
@@ -70,6 +71,18 @@ class Dreamer:
     def learn_world(self):
         b = self.spec.budget
         batch = self.replay.minibatch(b.batch_time, b.batch_size, mb_device=self.device)
+        if self.spec.wm_grad_guard:
+            if self.wm_guard is None:
+                raise RuntimeError("The WM guard requires a run-specific audit log")
+
+            def objective(retry: bool) -> torch.Tensor:
+                dtype = "float32" if retry else self.spec.compute_dtype
+                with autocast_context(self.device, dtype):
+                    return self.world_objective(batch)
+
+            loss = self.wm_guard.backward(self.wm, objective)
+            self.optimizer.step()
+            return loss
         with autocast_context(self.device, self.spec.compute_dtype):
             loss = self.world_objective(batch)
         self.optimizer.zero_grad(set_to_none=True)

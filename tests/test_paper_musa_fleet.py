@@ -35,6 +35,32 @@ class TestTransfer(unittest.TestCase):
             with self.assertRaises(ValueError):
                 m.allocate(receipt)
 
+    def test_retry_preserves_original_cell_and_requires_failed_predecessor(self):
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        import json
+        old = dict(unit="s0-atari-er", suite="atari", method="er", seed=123456789,
+                   gpu=1, lane=0, compute_dtype="bfloat16", slot=0, profile="pilot",
+                   commit="a" * 40)
+        new = dict(old, lane=2, wm_grad_guard=True, commit="b" * 40, branch=m.GUARD_BRANCH)
+        with TemporaryDirectory() as td:
+            root = Path(td)
+            d = root / "attempts" / old["unit"] / "attempt1"
+            d.mkdir(parents=True)
+            (d / "exit").write_text("1")
+            (d / "placement.json").write_text(json.dumps(old))
+            (root / "plan.json").write_text(json.dumps([new]))
+            self.assertEqual(m.guarded_job(root, old["unit"]), new)
+            for change in (dict(seed=0), dict(method="ewc"), dict(branch="wrong"),
+                           dict(lane=-1), dict(wm_grad_guard=False)):
+                (root / "plan.json").write_text(json.dumps([dict(new, **change)]))
+                with self.assertRaises(ValueError):
+                    m.guarded_job(root, old["unit"])
+            (root / "plan.json").write_text(json.dumps([new]))
+            (d / "exit").write_text("0")
+            with self.assertRaises(ValueError):
+                m.guarded_job(root, old["unit"])
+
     def test_relay_must_be_fresh_and_pinned(self):
         import tempfile
         from pathlib import Path

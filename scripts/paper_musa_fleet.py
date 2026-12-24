@@ -16,6 +16,25 @@ from scripts.paper_fleet import LANES, ORIGIN, initial_plan, plan
 
 PIN = "f903c599d0ad27cb50ef6ecdd758f25714c571a7"
 BRANCH = "codex/paper-musa-s4000"
+GUARD_BRANCH = "codex/paper-bf16-wmguard-1224"
+
+
+def guarded_job(root: Path, unit: str) -> dict:
+    """Only reissue an archived failed cell. Keep its seed and physical GPU."""
+    matches = [j for j in json.loads((root / "plan.json").read_text()) if j["unit"] == unit]
+    if len(matches) != 1:
+        raise ValueError("Expected one registered retry")
+    job = matches[0]
+    first = root / "attempts" / unit / "attempt1"
+    old = json.loads((first / "placement.json").read_text())
+    expected = dict(old, commit=job["commit"], branch=GUARD_BRANCH, wm_grad_guard=True,
+                    lane=job["lane"])
+    if (job != expected or job["method"] not in ("er", "ewc")
+            or job.get("compute_dtype") != "bfloat16" or job["profile"] != "pilot"
+            or job["lane"] not in (0, 1, 2) or not 0 <= job["gpu"] < 8
+            or (first / "exit").read_text().strip() != "1"):
+        raise ValueError("Retry requires an archived failure and an unchanged BF16 cell")
+    return job
 
 
 def allocate(receipt: dict) -> list[dict]:
@@ -61,7 +80,10 @@ def revised_jobs(receipts: dict) -> list[dict]:
 
 
 def check_result(job: dict, folder: Path, profile: str) -> None:
-    spec = Experiment(job["suite"], job["method"], profile, job["seed"], "musa")
+    guard = job.get("wm_grad_guard", False)
+    pin, branch = (job["commit"], GUARD_BRANCH) if guard else (PIN, BRANCH)
+    spec = Experiment(job["suite"], job["method"], profile, job["seed"], "musa",
+                      compute_dtype="bfloat16" if guard else "float32", wm_grad_guard=guard)
     cfg = json.loads(json.dumps(spec.resolved()))
     manifest = json.loads((folder / "manifest.json").read_text())
     summary = json.loads((folder / "summary.json").read_text())
@@ -69,7 +91,14 @@ def check_result(job: dict, folder: Path, profile: str) -> None:
     counts = dict(agent_decisions=cfg["decision_budget"], collected_transitions=cfg["decision_budget"],
                   wm_online_updates=cfg["wm_online_budget"], actor_updates=cfg["actor_budget"],
                   critic_updates=cfg["critic_budget"], eval_episodes=n * (n + 1) // 2 * spec.budget.eval_episodes)
-    if (manifest["git"] != dict(commit=PIN, dirty=False, upstream="origin/" + BRANCH, ahead=0, behind=0)
+    if guard:
+        proof = json.loads((folder / "precision.json").read_text())
+        if (set(proof) != {"world", "actor", "critic"}
+                or not all(v["output"] == "torch.bfloat16" and v["weight"] == "torch.float32"
+                           and v["device"].split(":")[0] == "musa" for v in proof.values())
+                or summary["wm_guard"]["accepted"] != cfg["wm_online_budget"]):
+            raise RuntimeError("Missing BF16/WM update evidence")
+    if (manifest["git"] != dict(commit=pin, dirty=False, upstream="origin/" + branch, ahead=0, behind=0)
             or manifest["config"] != cfg or manifest["visible_devices"] != str(job["gpu"])
             or manifest["gpu_count"] != 1 or summary["peak_musa_bytes"] <= 0
             or summary["complete"] is not True or summary["classification"] != cfg["classification"]
@@ -77,35 +106,38 @@ def check_result(job: dict, folder: Path, profile: str) -> None:
         raise RuntimeError(f"Invalid {profile} result for {job['unit']}")
 
 
-def relay_source(bundle: Path) -> str:
+def relay_source(bundle: Path, pin: str = PIN, branch: str = BRANCH) -> str:
     path = bundle.resolve(strict=True)
     if not -30 <= time.time() - path.stat().st_mtime <= 600:
         raise ValueError("Need a fresh GitHub relay")
     head = subprocess.check_output(["git", "bundle", "list-heads", str(path)],
                                    text=True, timeout=35).strip()
-    if head != f"{PIN} refs/heads/{BRANCH}":
+    if head != f"{pin} refs/heads/{branch}":
         raise ValueError("Relayed commit or branch mismatch")
     return str(path)
 
 
-def check_source(source: Path, bundle: Path | None = None) -> None:
+def check_source(source: Path, bundle: Path | None = None,
+                 pin: str = PIN, branch: str = BRANCH) -> None:
     def git(*args: str) -> str:
         return subprocess.check_output(["git", *args], cwd=source, text=True, timeout=90).strip()
-    if git("remote", "get-url", "origin") != ORIGIN or git("branch", "--show-current") != BRANCH:
+    if git("remote", "get-url", "origin") != ORIGIN or git("branch", "--show-current") != branch:
         raise RuntimeError("Unexpected training repository")
     upstream = "origin"
     if bundle:
-        upstream = relay_source(bundle)
+        upstream = relay_source(bundle, pin, branch)
         git("bundle", "verify", upstream)
-    git("fetch", "--no-tags", upstream, f"refs/heads/{BRANCH}:refs/remotes/origin/{BRANCH}")
-    if (git("status", "--porcelain") or git("rev-parse", "HEAD") != PIN
-            or git("rev-parse", "@{upstream}") != PIN):
+    git("fetch", "--no-tags", upstream, f"refs/heads/{branch}:refs/remotes/origin/{branch}")
+    if (git("status", "--porcelain") or git("rev-parse", "HEAD") != pin
+            or git("rev-parse", "@{upstream}") != pin):
         raise RuntimeError("Refusing to run outside the clean, synchronized MUSA revision")
 
 
 def worker(root: Path, job: dict, bundle: Path | None = None) -> None:
     gpu, lane = job["gpu"], job["lane"]
-    source = root / "workspace"
+    guard = job.get("wm_grad_guard", False)
+    pin, branch = (job["commit"], GUARD_BRANCH) if guard else (PIN, BRANCH)
+    source = Path(__file__).resolve().parents[1] if guard else root / "workspace"
     py = root / "env" / "bin" / "python"
     env = dict(os.environ, MUSA_VISIBLE_DEVICES=str(gpu), PYTHONNOUSERSITE="1",
                PYTHONFAULTHANDLER="1", PYTHONUNBUFFERED="1", OPENBLAS_NUM_THREADS="1",
@@ -113,7 +145,7 @@ def worker(root: Path, job: dict, bundle: Path | None = None) -> None:
     run = root / "jobs" / job["unit"]
     with (root / f"gpu-{gpu}-{lane}.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        check_source(source, bundle)
+        check_source(source, bundle, pin, branch)
         if (root / "PAUSE").exists():
             raise RuntimeError("Dispatch paused")
         run.mkdir(parents=True, exist_ok=False)
@@ -127,14 +159,21 @@ def worker(root: Path, job: dict, bundle: Path | None = None) -> None:
                 cmd = [str(py), "-B", "scripts/run_paper_suite.py", "--device", "musa",
                        "--suite", job["suite"], "--method", job["method"], "--profile", profile,
                        "--seed", str(job["seed"]), "--output", str(run / profile)]
+                if guard:
+                    cmd.extend(["--compute-dtype", "bfloat16", "--wm-grad-guard"])
                 if bundle:
-                    cmd.extend(["--upstream-bundle", relay_source(bundle)])
+                    cmd.extend(["--upstream-bundle", relay_source(bundle, pin, branch)])
                 with (run / (profile + ".log")).open("x") as log:
                     subprocess.run(cmd, cwd=source, env=env, stdout=log, stderr=subprocess.STDOUT, check=True)
                 check_result(job, run / profile, profile)
             with (run / "SHA256SUMS").open("x") as out:
-                subprocess.run(["sha256sum", "pilot/manifest.json", "pilot/updates.jsonl",
-                                "pilot/boundaries.json", "pilot/summary.json", "pilot/inference.pt"],
+                files = ["pilot/manifest.json", "pilot/updates.jsonl", "pilot/boundaries.json",
+                         "pilot/summary.json", "pilot/inference.pt"]
+                if guard:
+                    files.append("pilot/precision.json")
+                    if (run / "pilot/wm_guard.jsonl").exists():
+                        files.append("pilot/wm_guard.jsonl")
+                subprocess.run(["sha256sum", *files],
                                cwd=run, check=True, stdout=out)
             rc = 0
         finally:
@@ -164,6 +203,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", required=True, type=Path)
     parser.add_argument("--unit")
+    parser.add_argument("--wm-guard-retry", action="store_true")
     parser.add_argument("--wait-for-prior", action="store_true",
                         help="Wait for the first run in this slot and fetch fresh GitHub evidence")
     parser.add_argument("--upstream-bundle", type=Path, help="Fresh, verified training branch from GitHub")
@@ -172,6 +212,11 @@ def main() -> None:
         parser.error("Pass an absolute campaign root")
     root = args.root.resolve(strict=True)
     os.umask(0o077)
+    if args.wm_guard_retry:
+        if not args.unit or args.wait_for_prior:
+            parser.error("Specify a single archived failed unit for direct dispatch")
+        worker(root, guarded_job(root, args.unit), args.upstream_bundle)
+        return
     jobs = revised_jobs(json.loads((root / "reassignment.json").read_text()))
     if not args.unit:
         print(json.dumps(jobs, indent=2))

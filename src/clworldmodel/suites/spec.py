@@ -61,6 +61,7 @@ class Experiment:
     wm_lr: float = 1.e-4
     ac_lr: float = 1.e-4
     compute_dtype: str = "float32"
+    wm_grad_guard: bool = False
 
     def __post_init__(self):
         if self.suite not in COURSES or self.method not in METHODS:
@@ -71,6 +72,10 @@ class Experiment:
             raise ValueError("Invalid compute dtype")
         if self.compute_dtype == "bfloat16" and self.device == "cpu":
             raise ValueError("PaperSuite BF16 requires a CUDA or MUSA accelerator")
+        if type(self.wm_grad_guard) is not bool or (self.wm_grad_guard and (
+                self.method not in ("er", "ewc") or self.device != "musa"
+                or self.compute_dtype != "bfloat16")):
+            raise ValueError("wm_grad_guard is only defined for MUSA BF16 ER/EWC")
         if type(self.seed) is not int or not 0 <= self.seed < 2**32:
             raise ValueError("Require a uint32 seed")
         if self.wm_lr != 1.e-4 or self.ac_lr != 1.e-4:
@@ -144,6 +149,14 @@ class Experiment:
             protocol += "-bf16"
             fields["precision"] = dict(autocast="bfloat16", parameters="float32",
                                        optimizer="float32", gradient_scaling=False)
+        if self.wm_grad_guard:
+            protocol += "-wmguard1"
+            fields["precision"]["wm_gradient_recovery"] = dict(
+                max_norm=1000., overflow_norm="cpu_float64", retry_limit=1,
+                retry_compute="float32", retry_backward_scale=2. ** -32,
+                restore_rng=True, same_batch=True)
+        else:
+            fields.pop("wm_grad_guard")
         return {
             **fields, "protocol": f"{protocol}-{self.suite}-{self.profile}",
             "classification": "pilot" if self.profile == "pilot" else "smoke",

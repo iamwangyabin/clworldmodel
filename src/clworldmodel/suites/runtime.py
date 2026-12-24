@@ -193,6 +193,10 @@ def train_stage(agent, task, counts, out):
                 write(out / "precision.json", evidence)
             else:
                 metrics = agent.learn(block, counts)
+            if spec.wm_grad_guard:
+                metrics["wm_guard"] = agent.wm_guard.stats()
+                if metrics["wm_guard"]["accepted"] != counts["wm_online_updates"]:
+                    raise RuntimeError("Guarded WM update accounting mismatch")
             with (out / "updates.jsonl").open("a") as log:
                 log.write(json.dumps(dict(stage=task, block=block, raw_reward_sum=raw,
                                           counters=dict(counts), **metrics), allow_nan=False) + "\n")
@@ -329,6 +333,14 @@ def evaluate_snapshot(spec, out, path, *, check_actions=False):
 
 def run(spec: Experiment, out: Path, *, check_actions=False):
     agent = make_agent(spec)
+    if spec.wm_grad_guard:
+        from .wm_guard import WorldGradientGuard
+
+        def audit(event: dict) -> None:
+            with (out / "wm_guard.jsonl").open("a") as log:
+                log.write(json.dumps(event, allow_nan=False) + "\n")
+
+        agent.wm_guard = WorldGradientGuard(agent.device, audit)
     counts = Counter()
     rows = []
     raw = []
@@ -374,6 +386,8 @@ def run(spec: Experiment, out: Path, *, check_actions=False):
     summary = {"complete": True, "counts": dict(counts), "raw": boundary_retention(raw),
                "classification": plan["classification"], "resumable": False,
                "peak_cuda_bytes": torch.cuda.max_memory_allocated() if spec.device == "cuda" else 0}
+    if spec.wm_grad_guard:
+        summary["wm_guard"] = agent.wm_guard.stats()
     if spec.device == "musa":
         summary["peak_musa_bytes"] = torch.musa.max_memory_allocated()
     if check_actions:

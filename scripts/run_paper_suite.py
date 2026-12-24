@@ -30,6 +30,8 @@ def main():
     parser.add_argument("--profile", choices=PROFILES, default="smoke")
     parser.add_argument("--device", choices=DEVICES, default="cuda")
     parser.add_argument("--compute-dtype", choices=("float32", "bfloat16"), default="float32")
+    parser.add_argument("--wm-grad-guard", action="store_true",
+                        help="Use the audited BF16 wmguard1 protocol for MUSA ER/EWC")
     parser.add_argument("--seed", type=int, default=123456789)
     parser.add_argument("--output", type=Path)
     parser.add_argument("--upstream-bundle", type=Path,
@@ -42,7 +44,7 @@ def main():
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
     spec = Experiment(args.suite, args.method, args.profile, args.seed, args.device,
-                      compute_dtype=args.compute_dtype)
+                      compute_dtype=args.compute_dtype, wm_grad_guard=args.wm_grad_guard)
     settings = spec.resolved()
     if args.check_actions:
         if args.profile != "verify" or args.trace_task is not None or spec.budget.eval_episodes != 1:
